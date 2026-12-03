@@ -57,7 +57,7 @@ function LogRow({ e, onChange }: { e: MaintEntry; onChange: () => void }) {
       <td class="num">{new Date(e.date).toLocaleDateString()}</td><td>{e.item}</td>
       <td class="n">{e.odometer ?? '—'}</td><td class="n">{e.cost !== null ? `$${e.cost.toFixed(2)}` : '—'}</td>
       <td>{e.shop ?? ''}</td><td>{e.note ?? ''}</td>
-      <td>{e.receipt ? <a href={`/api/maintenance/receipts/${e.receipt}`} target="_blank" rel="noopener">view</a> : <label class="btn sm">Add<input type="file" accept="image/*,application/pdf" capture="environment" hidden onChange={(x) => void attach((x.target as HTMLInputElement).files?.[0])} /></label>}</td>
+      <td>{e.receipt ? <a href={`/api/maintenance/receipts/${e.receipt}`} target="_blank" rel="noopener">view</a> : <span class="row"><label class="btn sm">Photo<input type="file" accept="image/*" capture="environment" hidden onChange={(x) => void attach((x.target as HTMLInputElement).files?.[0])} /></label><label class="btn sm">Upload<input type="file" accept="image/*,application/pdf" hidden onChange={(x) => void attach((x.target as HTMLInputElement).files?.[0])} /></label></span>}</td>
       <td><button class="btn sm danger" type="button" onClick={async () => { if (!await ask(`Delete "${e.item}" on ${new Date(e.date).toLocaleDateString()}?`)) return; await api(`/api/maintenance/log/${e.id}`, { method: 'DELETE' }); onChange(); }}>Delete</button></td>
     </tr>
   );
@@ -89,7 +89,12 @@ function LogForm({ m, onDone }: { m: MaintResp; onDone: () => void }) {
         {inp('shop', 'Shop')}
       </div>
       {inp('note', 'Note')}
-      <label class="f"><span>Receipt photo (optional)</span><input type="file" accept="image/*,application/pdf" capture="environment" onChange={(e) => setFile((e.target as HTMLInputElement).files?.[0] ?? null)} /></label>
+      {/* Camera input (capture) and a plain one for the photo library / files */}
+      <div class="f"><span>Receipt (optional)</span><div class="row wrap">
+        <label class="btn sm">Take photo<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => setFile((e.target as HTMLInputElement).files?.[0] ?? null)} /></label>
+        <label class="btn sm">Upload<input type="file" accept="image/*,application/pdf" hidden onChange={(e) => setFile((e.target as HTMLInputElement).files?.[0] ?? null)} /></label>
+        <span class="dimtxt">{file ? file.name : 'none'}</span>
+      </div></div>
       <div class="row"><button class="btn primary" type="button" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>{err && <span class="err">{err}</span>}</div>
     </div>
   );
