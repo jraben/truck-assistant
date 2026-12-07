@@ -20,7 +20,11 @@ if nmcli -t -f NAME connection show | grep -qx "$NAME"; then
   nmcli connection delete "$NAME" >/dev/null
 fi
 
-gen() { tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom | head -c 16; }
+# head closes the pipe after 16 characters, so tr dies of SIGPIPE (141). With
+# pipefail that failed the assignment below and set -e ended the script with no
+# message, so an unattended install.sh stopped at the network step. pipefail is
+# off inside the subshell, so only head's status counts.
+gen() { ( set +o pipefail; LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom | head -c 16 ); }
 PW=""
 if [ "$RANDOM_PW" -eq 0 ] && [ -t 0 ]; then
   read -r -s -p "Password for Wi-Fi '$SSID' (8-63 characters, Enter = make a random one): " PW; echo
