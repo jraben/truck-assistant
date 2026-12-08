@@ -1,0 +1,17 @@
+# DIY power kit only (no CarPiHAT): power the Pi off cleanly after the
+# ignition has been off for OFF_MINUTES. Installed and enabled by
+# deploy/pi/power/setup-diy-power.sh, never by default.
+[Unit]
+Description=Slate Cockpit ignition watch (DIY power kit)
+After=multi-user.target
+
+[Service]
+Type=simple
+User=slate
+SupplementaryGroups=gpio
+ExecStart=/usr/bin/python3 /opt/slate-cockpit/deploy/pi/power/ign-watch.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

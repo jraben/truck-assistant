@@ -30,7 +30,7 @@ Column **Kit** says which total the part is counted in:
 | Pi 5 Active Cooler | Phoenix heat | 5 | Required (Pi 5) | B | [raspberrypi.com](https://www.raspberrypi.com/products/active-cooler/) |
 | CarPiHAT PRO 5 (TJD) | 12V→5V 5A car-grade supply, ignition-sense safe shutdown, <1 mA off draw, CAN transceiver, opto inputs, DAC | 145 (£110) | Required | B | [The Pi Hut](https://thepihut.com/products/carpihat-pro-5-car-interface-dac-for-raspberry-pi-5) (TJD sells through it; no TJD site confirmed) |
 | *alt:* CarPiHAT (Pi 4 version) | Same, for a Pi 4 | ~90 (US price unverified) | Alternative | — | [The Pi Hut](https://thepihut.com/products/carpihat-car-interface-hat-for-raspberry-pi) |
-| *budget alt:* Pololu D36V28F5 buck + ignition opto + DIY latch | DIY power with no CAN and no clean shutdown circuit | ~30 | Alternative | — | [pololu.com](https://www.pololu.com/product/3782) |
+| *budget alt:* DIY power kit (`docs/install/desk.md` 4.3b): 5 V ≥5 A buck (Pololu D36V50F5 class; **not** the 3.2 A D36V28F5, too little for a Pi 5) + USB-C pigtail + 12 V delay-off timer relay (≥30 min) + 12 V automotive SPDT relay with 87a (ignition sense) + 5 A inline fuse | 12 V→5 V 5 A, clean shutdown via `slate-ign-watch` (`POWER_BOARD=diy`), ~0 draw parked. No CAN, no DAC. | ~35–60 | Alternative | — | [pololu.com](https://www.pololu.com/) (check the D36V50F5's rating there) |
 | High-endurance / industrial microSD, 64 GB | Boot, read-only root | 20 | Required | B | [sandisk.com](https://www.sandisk.com/) (main site) |
 | USB 3 SSD, 256–500 GB (Samsung T7 size; the enclosure bay is sized for it) | Trip DB, media, dashcam loop, logs | 40 | Required | B | [semiconductor.samsung.com](https://semiconductor.samsung.com/) (main site) |
 | Powered USB 3 hub (12V or 5V fed) | The Carlinkit needs ~1 A. Don't share a bus-powered hub with it. | 20 | Required in the truck. Recommended on the bench. | B | — |
@@ -199,7 +199,8 @@ Add-ons not in either total:
 Delivery window is Q2 2027.
 - **CAN interface.** The CarPiHAT has a transceiver, but whether the Slate
   exposes a usable bus, where, and with what DBC is unknown. No CAN parts are
-  costed beyond the HAT.
+  costed beyond the HAT. The DIY power kit has no CAN; if the Slate turns out
+  to have a usable bus, a USB CAN adapter (~$25–40) adds it later.
 - **Dash depth** behind the 12.3" opening, and how the factory panel is held.
   This gates the insert print and possibly the panel choice.
 - **Five Switch wiring.** It may be a networked panel (CAN/LIN), not five
