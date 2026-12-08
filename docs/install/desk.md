@@ -443,6 +443,8 @@ Work on a clean, dry table. Touch something metal first to get rid of static.
 1. Stick the **Active Cooler** onto the Pi (peel the pads' backing; press
    the two push-pins through the holes) and plug its little fan cable into
    the **FAN** socket.
+   *(DIY power kit instead of the CarPiHAT? Skip steps 2–3 and the USB-C
+   warning below, and wire it as in 4.3b.)*
 2. Screw the **standoffs** that came with the CarPiHAT into the Pi's four
    corner holes.
 3. Line the HAT's black socket up with the Pi's 40 metal pins and press
@@ -475,6 +477,74 @@ Loosen each screw, push the stripped wire end (about 6 mm bare) all the way
 in, and tighten. Tug each wire gently: none should pull out.
 
 The toggle switch is your pretend ignition key: **on = truck on.**
+
+### 4.3b Instead: the DIY power kit (no CarPiHAT)
+
+About $35–60 instead of about $145. It does the two jobs that matter: clean
+5 V for the Pi from 12 V, and a clean shutdown after the truck is turned off.
+It has **no CAN bus and no audio DAC**. Neither is needed yet: Slate hasn't
+confirmed CAN access, and the plan for truck data is an OBD-II reader (see
+[bom.md](../bom.md), "Not decided"). Parts are in [bom.md](../bom.md),
+section 1, "budget alt".
+
+![How the DIY kit is wired](img/diy-power.svg)
+
+How it works:
+
+- **Ignition on:** the delay-off timer relay closes. The buck converter gets
+  12 V and feeds the Pi's USB-C, so the Pi boots. The sense relay's coil is
+  powered too, so its normally-closed contact opens and the Pi's GPIO17 reads
+  **high = on**.
+- **Ignition off:** the sense relay drops, its contact grounds GPIO17, and it
+  reads **low = off**. After 20 minutes off (`OFF_MINUTES`) the Pi shuts itself
+  down. The timer relay cuts the 12 V a few minutes after that, so the parked
+  Pi draws nothing.
+- A stop shorter than 20 minutes changes nothing.
+
+Wiring (12 V side, bench supply off):
+
+1. Bench supply **+** → the **5 A fuse** → the timer relay's **power +** and
+   its relay **COM**. Bench supply **−** → the timer relay's **power −**, the
+   buck's **GND in**, and the sense relay's **coil −** (pin 85).
+2. Timer relay **NO** → buck **VIN**.
+3. The toggle switch ("ignition"): bench **+** → switch → the timer relay's
+   **trigger** input **and** the sense relay's **coil +** (pin 86).
+4. Buck **VOUT / GND** → the USB-C pigtail's **red / black** → the Pi's USB-C.
+   Check the polarity with a meter first: **5.0–5.3 V** on the red wire.
+
+Pi side (two jumper wires to the 40-pin header):
+
+5. Sense relay **87a** (normally closed) → header **pin 11** (GPIO17). Sense
+   relay **30** (common) → header **pin 9** (GND).
+6. Nothing else on the header. **Never feed 12 V to a header pin.** Only the
+   relay's dry contact touches the Pi.
+
+Set up and test:
+
+7. Set the timer relay to its "trigger removed → delay → off" mode (the mode
+   table is in its listing) and to **23 minutes**: always longer than
+   `OFF_MINUTES` plus about 3.
+8. Install with the kit turned on (4.5), adding `POWER_BOARD=diy`:
+   `sudo POWER_BOARD=diy ./deploy/pi/install.sh`. It also sets
+   `usb_max_current_enable=1`, so the Pi 5 gives its USB ports 1.6 A on a
+   supply that can't announce 5 A over USB-PD. That's only safe because the
+   buck really gives 5 A: don't swap in a weaker one. Already installed? Run
+   `sudo ./deploy/pi/power/setup-diy-power.sh` once, then reboot.
+9. **Quick test:** run `sudo ./deploy/pi/power/setup-diy-power.sh --off-minutes 1`
+   and set the timer relay to 4 minutes. Switch the toggle off: after 1 minute
+   the Pi shuts down (`journalctl -u slate-ign-watch` shows "powering off"),
+   and after about 4 minutes the bench supply reads ~0 A. Switch it on: it
+   boots. Then set both back (`--off-minutes 20`, relay 23 minutes).
+
+> **One gap to know about:** if the ignition comes back on in the few minutes
+> between the Pi's shutdown and the timer relay cutting power, the relay stays
+> on and the Pi stays off. Turn the truck off, wait for the relay to click
+> off, then on again. A CarPiHAT doesn't have this gap. Untested on real
+> hardware yet: note anything that differs.
+
+With the tier 1 watch ([remote.md](../remote.md)) later, its wake output goes
+into the same trigger and coil wire as the ignition, each through a 1N5819
+diode, so "ignition OR watch" keeps the Pi awake.
 
 ### 4.4 First boot
 
@@ -563,7 +633,8 @@ That's exactly what happens every time you park the truck.
 > reboot everything). Until that's done, switching "ignition" off cuts the
 > Pi's power without a clean shutdown, which can damage the microSD card.
 > This step hasn't been tried on a real CarPiHAT yet: note anything that
-> differs.
+> differs. **On the DIY kit (4.3b)** the shutdown is `slate-ign-watch`, set up
+> by `POWER_BOARD=diy`, and the quick test is step 9 there.
 
 ---
 
@@ -680,8 +751,9 @@ Tick each one on the desk before anything goes in the truck.
 - [ ] CarPlay shows on the tablet through the hub, **and** the tablet charges
 - [ ] Tasker: unplugging locks the screen after the set time; plugging in wakes
       it with the cockpit in front
-- [ ] The CarPiHAT's safe-shutdown is set up, and the toggle-switch "ignition"
-      shuts the Pi down cleanly and boots it again
+- [ ] The CarPiHAT's safe-shutdown (or the DIY kit's `slate-ign-watch`, 4.3b)
+      is set up, and the toggle-switch "ignition" shuts the Pi down cleanly
+      and boots it again
 - [ ] **Truck box online**; every relay clicks from the Control screen
 - [ ] You've written down: the admin password, the slate-truck Wi-Fi password,
       the truck box's OTA password

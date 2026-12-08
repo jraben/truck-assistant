@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 560" width="1040" height="560" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+<title>DIY power kit: 12 V, timer relay, buck, sense relay, Pi</title>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#38505e"/></marker>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c0392b"/></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e7d4f"/></marker>
+</defs>
+<rect width="1040" height="560" fill="#fbfcfd"/>
+<text x="24" y="36" font-size="20" font-weight="700" fill="#1d2a33">DIY power kit (instead of the CarPiHAT)</text>
+<text x="24" y="58" font-size="13" fill="#5b6b75">Red = 12 V constant. Orange = ignition (the toggle switch on the bench). Blue = 5 V. Green = the sense contact. All grounds joined.</text>
+
+<!-- 12 V source -->
+<rect x="24" y="100" width="170" height="80" rx="10" fill="#fdecea" stroke="#c0392b" stroke-width="2"/>
+<text x="36" y="126" font-size="15" font-weight="700" fill="#1d2a33">12 V supply</text>
+<text x="36" y="146" font-size="12.5" fill="#5b6b75">bench 12 V 5 A, or the</text>
+<text x="36" y="162" font-size="12.5" fill="#5b6b75">truck's fused 12 V</text>
+
+<!-- fuse -->
+<rect x="236" y="124" width="70" height="32" rx="6" fill="#fff6cc" stroke="#b7950b" stroke-width="2"/>
+<text x="271" y="145" font-size="13" font-weight="700" fill="#1d2a33" text-anchor="middle">5 A fuse</text>
+<polyline points="194,140 236,140" fill="none" stroke="#c0392b" stroke-width="2.4" marker-end="url(#ar)"/>
+
+<!-- timer relay -->
+<rect x="350" y="90" width="220" height="110" rx="10" fill="#dcecf2" stroke="#1c6b80" stroke-width="2"/>
+<text x="362" y="114" font-size="15" font-weight="700" fill="#1d2a33">Delay-off timer relay</text>
+<text x="362" y="134" font-size="12.5" fill="#5b6b75">power + / − and COM from 12 V</text>
+<text x="362" y="151" font-size="12.5" fill="#5b6b75">trigger = ignition</text>
+<text x="362" y="168" font-size="12.5" fill="#5b6b75">NO → buck VIN</text>
+<text x="362" y="186" font-size="12.5" font-weight="600" fill="#1c6b80">delay ≥ OFF_MINUTES + 3</text>
+<polyline points="306,140 350,140" fill="none" stroke="#c0392b" stroke-width="2.4" marker-end="url(#ar)"/>
+
+<!-- buck -->
+<rect x="620" y="100" width="180" height="80" rx="10" fill="#dcecf2" stroke="#1c6b80" stroke-width="2"/>
+<text x="632" y="126" font-size="15" font-weight="700" fill="#1d2a33">Buck 12 V → 5 V</text>
+<text x="632" y="146" font-size="12.5" fill="#5b6b75">5 A or more (Pololu</text>
+<text x="632" y="162" font-size="12.5" fill="#5b6b75">D36V50F5 class)</text>
+<polyline points="570,140 620,140" fill="none" stroke="#c0392b" stroke-width="2.4" marker-end="url(#ar)"/>
+
+<!-- Pi -->
+<rect x="820" y="250" width="196" height="200" rx="10" fill="#e8f5ec" stroke="#2e7d4f" stroke-width="2"/>
+<text x="832" y="276" font-size="15" font-weight="700" fill="#1d2a33">Raspberry Pi 5</text>
+<text x="832" y="298" font-size="12.5" fill="#5b6b75">USB-C ← 5 V pigtail</text>
+<text x="832" y="320" font-size="12.5" fill="#5b6b75">pin 11 = GPIO17 (sense)</text>
+<text x="832" y="338" font-size="12.5" fill="#5b6b75">pin 9 = GND</text>
+<text x="832" y="364" font-size="12.5" font-weight="600" fill="#2e7d4f">high = ignition on</text>
+<text x="832" y="382" font-size="12.5" font-weight="600" fill="#2e7d4f">low = off → shut down</text>
+<text x="832" y="400" font-size="12.5" font-weight="600" fill="#2e7d4f">after OFF_MINUTES (20)</text>
+<text x="832" y="432" font-size="11.5" fill="#5b6b75">slate-ign-watch.service</text>
+<polyline points="710,180 710,290 820,290" fill="none" stroke="#1f6fb2" stroke-width="2.4" marker-end="url(#a)"/>
+<text x="718" y="240" font-size="12.5" font-weight="600" fill="#1f6fb2">5.0–5.3 V</text>
+
+<!-- ignition switch -->
+<rect x="24" y="300" width="170" height="70" rx="10" fill="#fdf0e1" stroke="#d35400" stroke-width="2"/>
+<text x="36" y="326" font-size="15" font-weight="700" fill="#1d2a33">Ignition</text>
+<text x="36" y="346" font-size="12.5" fill="#5b6b75">toggle switch on the bench;</text>
+<text x="36" y="362" font-size="12.5" fill="#5b6b75">switched 12 V in the truck</text>
+<polyline points="194,335 290,335 290,230 460,230 460,200" fill="none" stroke="#d35400" stroke-width="2.4" marker-end="url(#a)"/>
+<text x="300" y="222" font-size="12.5" font-weight="600" fill="#d35400">trigger</text>
+
+<!-- sense relay -->
+<rect x="350" y="300" width="300" height="130" rx="10" fill="#f3eef8" stroke="#7d5ba6" stroke-width="2"/>
+<text x="362" y="326" font-size="15" font-weight="700" fill="#1d2a33">Sense relay (12 V automotive SPDT)</text>
+<text x="362" y="348" font-size="12.5" fill="#5b6b75">86 coil + ← ignition    85 coil − → GND</text>
+<text x="362" y="370" font-size="12.5" fill="#5b6b75">30 common → Pi pin 9 (GND)</text>
+<text x="362" y="390" font-size="12.5" fill="#5b6b75">87a normally closed → Pi pin 11</text>
+<text x="362" y="414" font-size="12.5" font-weight="600" fill="#7d5ba6">only this dry contact touches the Pi</text>
+<polyline points="290,335 350,335" fill="none" stroke="#d35400" stroke-width="2.4" marker-end="url(#a)"/>
+<polyline points="650,380 820,380" fill="none" stroke="#2e7d4f" stroke-width="2.4" marker-end="url(#ag)"/>
+<text x="660" y="372" font-size="12.5" font-weight="600" fill="#2e7d4f">87a / 30</text>
+
+<!-- notes -->
+<text x="24" y="482" font-size="13" fill="#1d2a33" font-weight="700">Later, with the tier 1 watch:</text>
+<text x="24" y="502" font-size="12.5" fill="#5b6b75">its wake output joins the orange wire through a 1N5819 diode (the ignition gets one too), so ignition OR watch keeps the Pi up.</text>
+<text x="24" y="530" font-size="13" fill="#c0392b" font-weight="700">Never connect 12 V to a Pi header pin.</text>
+</svg>

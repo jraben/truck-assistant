@@ -163,6 +163,23 @@ view's Files tab browses it, offline.
 **WOPR voice:** uses the same USB mic as CarPlay (the Chromium policy already
 allows the mic on `http://localhost:8080`).
 
+## Power: CarPiHAT or the DIY kit
+
+With a CarPiHAT, the HAT powers the Pi and shuts it down; `install.sh` sets up
+nothing for it. With the cheaper **DIY kit** (5 A buck, delay-off timer relay,
+ignition-sense relay: `docs/install/desk.md` 4.3b), run the installer with
+`POWER_BOARD=diy` or, on an installed Pi, `power/setup-diy-power.sh`. That
+writes `/etc/slate-cockpit/power.conf` (`IGN_GPIO`, default 17;
+`OFF_MINUTES`, default 20), sets `usb_max_current_enable=1`, and starts
+`slate-ign-watch`, which powers the Pi off once GPIO17 has read low (ignition
+off) for `OFF_MINUTES`. Re-runs of `install.sh` keep it. `--disable` turns it
+off.
+
+```sh
+journalctl -u slate-ign-watch -n 20       # "ignition on/off", "powering off"
+python3 power/ign-watch.py --self-test    # the timing logic, no GPIO needed
+```
+
 ## Cameras, dashcam and remote (Track C)
 
 `install.sh` also installs **ffmpeg**, **v4l-utils** and **go2rtc** (pinned,
