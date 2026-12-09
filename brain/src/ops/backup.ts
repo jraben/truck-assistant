@@ -76,9 +76,13 @@ export function keepCurrentSecrets(restored: unknown, current: unknown): unknown
  * The other settings files in DATA_DIR and their secret fields (dotted paths).
  * contacts.json holds nothing but connection secrets, so it travels only with them.
  */
-export const EXTRA_FILES: { name: string; secrets: string[] | 'all' }[] = [
-  { name: 'media.json', secrets: ['wopr.password', 'plex.token', 'spotify.tokens', 'assistant.openai.apiKey', 'assistant.claude.apiKey', 'assistant.voice.apiKey'] },
-  { name: 'remote.json', secrets: ['lte.password', 'alerts.delivery.ntfy.token', 'remote.token'] },
+export type SecretPath = { path: string; bind?: string };
+export const EXTRA_FILES: { name: string; secrets: SecretPath[] | 'all' }[] = [
+  { name: 'media.json', secrets: [
+    { path: 'wopr.password', bind: 'wopr.url' }, { path: 'plex.token', bind: 'plex.url' }, { path: 'spotify.tokens', bind: 'spotify.clientId' },
+    { path: 'assistant.openai.apiKey', bind: 'assistant.openai.baseUrl' }, { path: 'assistant.claude.apiKey' }, { path: 'assistant.voice.apiKey', bind: 'assistant.voice.baseUrl' },
+  ] },
+  { name: 'remote.json', secrets: [{ path: 'lte.password', bind: 'lte.apn' }, { path: 'alerts.delivery.ntfy.token', bind: 'alerts.delivery.ntfy.server' }, { path: 'remote.token' }] },
   { name: 'contacts.json', secrets: 'all' },
 ];
 
@@ -86,10 +90,10 @@ const getAt = (o: unknown, p: string[]): unknown => p.reduce<unknown>((v, k) => 
 const blank = (v: unknown) => v === undefined || v === null || v === '' || (isObj(v) && Object.keys(v).length === 0);
 
 /** A copy of `raw` without the fields at `paths`. Pure. */
-export function stripPaths(raw: unknown, paths: string[]): unknown {
+export function stripPaths(raw: unknown, paths: SecretPath[]): unknown {
   if (!isObj(raw)) return raw;
   const o = structuredClone(raw);
-  for (const p of paths) {
+  for (const { path: p } of paths) {
     const k = p.split('.');
     const parent = getAt(o, k.slice(0, -1));
     if (isObj(parent)) delete parent[k[k.length - 1]];
@@ -97,14 +101,19 @@ export function stripPaths(raw: unknown, paths: string[]): unknown {
   return o;
 }
 
-/** A restored file that left a secret behind gets the current one back. Pure. */
-export function fillPaths(restored: unknown, current: unknown, paths: string[]): unknown {
+/**
+ * A restored file that left a secret behind gets the current one back, but only
+ * while it still goes to the same place (its `bind` field unchanged), so a backup
+ * can't redirect the truck's key to another server. Pure.
+ */
+export function fillPaths(restored: unknown, current: unknown, paths: SecretPath[]): unknown {
   if (!isObj(restored) || !isObj(current)) return restored;
   const r = structuredClone(restored);
-  for (const p of paths) {
+  for (const { path: p, bind } of paths) {
     const k = p.split('.');
     const cur = getAt(current, k);
     if (blank(cur) || !blank(getAt(r, k))) continue;
+    if (bind && getAt(r, bind.split('.')) !== getAt(current, bind.split('.'))) continue;
     let at: Record<string, unknown> = r;
     for (const part of k.slice(0, -1)) { if (!isObj(at[part])) at[part] = {}; at = at[part] as Record<string, unknown>; }
     at[k[k.length - 1]] = structuredClone(cur);

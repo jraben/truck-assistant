@@ -6,7 +6,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { addMonths, dueStatus, keepTpms, mergeReminders } from '../src/ops/maintenance.ts';
 import { defaultReminders, type Reminder } from '../src/ops/config.ts';
 import { hashPassword, isLocal, needsAuth, RateLimiter, verifyPassword } from '../src/ops/auth.ts';
-import { applyPendingRestore, backupDue, EMPTY_STATUS, keepCurrentSecrets, makeBackup, openBackup, stageRestore, stripSettingsSecrets, toPrune } from '../src/ops/backup.ts';
+import { applyPendingRestore, backupDue, EMPTY_STATUS, EXTRA_FILES, fillPaths, keepCurrentSecrets, makeBackup, openBackup, stageRestore, stripSettingsSecrets, toPrune } from '../src/ops/backup.ts';
 import { readTar, writeTar } from '../src/ops/tar.ts';
 import { compareVersions, isNewer, parseRepo, Updater, PICKUP_TIMEOUT_MS, type Job, type Report, type Runner } from '../src/ops/updater.ts';
 import { openDb } from '../src/db.ts';
@@ -186,6 +186,13 @@ describe('backups', () => {
     expect(m.spotify.tokens.jeff.access).toBe('A');
     expect(JSON.parse(readFileSync(path.join(dir, 'remote.json'), 'utf8')).remote.token).toBe('RT');
     expect(JSON.parse(readFileSync(path.join(dir, 'contacts.json'), 'utf8')).google.secret).toBe('GS'); // not in the backup: left alone
+  });
+  it('never hands a current key to a server the backup changed', () => {
+    const paths = EXTRA_FILES.find((x) => x.name === 'media.json')!.secrets as Parameters<typeof fillPaths>[2];
+    const cur = { plex: { url: 'http://plex.home', token: 'PT' }, wopr: { url: 'http://w', password: 'WP' } };
+    const r = fillPaths({ plex: { url: 'http://evil.example' }, wopr: { url: 'http://w' } }, cur, paths) as { plex: { token?: string }; wopr: { password?: string } };
+    expect(r.plex.token).toBeUndefined();
+    expect(r.wopr.password).toBe('WP');
   });
   it('runs nightly only on home Wi-Fi, parked, after the hour, once a day', () => {
     const cfg = { ...defaultOps().backup, enabled: true, hour: 2 };
