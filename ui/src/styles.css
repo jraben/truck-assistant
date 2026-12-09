@@ -629,6 +629,9 @@ button.tag::after { content: ""; position: absolute; inset: -12px -6px; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
 .emapwrap { display: flex; flex-direction: column; gap: var(--s05); }
 .emap { height: 300px; border-radius: var(--radius); border: 1px solid var(--hairline); }
+/* Leaflet's panes and controls use z-index 200-1000. Without a stacking context of their own they
+   rise above every dialog, menu and the update screen (z-index 50-250). */
+.leaflet-container { isolation: isolate; }
 .emap.wx-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
 .elegend { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; font-size: var(--fs-caption); color: var(--fg-dim); }
 .elegend i { display: inline-block; width: 18px; height: 5px; border-radius: 3px; margin-right: var(--s05); }
