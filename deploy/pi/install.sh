@@ -50,6 +50,10 @@ echo "== network: NetworkManager, the slate-truck access point, and the brain's 
 # The brain switches the USB client radio (wlan1) between home Wi-Fi, the driver's
 # hotspot and Bluetooth tethering through nmcli; polkit lets the slate user do that.
 install -m 0644 "$APP/deploy/pi/network/50-slate-network.rules" /etc/polkit-1/rules.d/50-slate-network.rules
+# Wired and Wi-Fi on the same LAN: each interface answers ARP only for its own
+# address, so the router can give each a fixed IP (network/99-arp.conf).
+install -m 0644 "$APP/deploy/pi/network/99-arp.conf" /etc/sysctl.d/99-arp.conf
+sysctl -q -p /etc/sysctl.d/99-arp.conf || true
 systemctl enable --now NetworkManager >/dev/null 2>&1 || true
 systemctl enable --now bluetooth >/dev/null 2>&1 || true
 # First run only: create the truck's own Wi-Fi on wlan0. Interactive installs are asked
