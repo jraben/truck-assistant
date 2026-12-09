@@ -25,6 +25,6 @@ exec "$BROWSER" \
   --window-size=1920,720 --window-position=0,0 \
   --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
   --disable-features=Translate,TranslateUI --disable-pinch --overscroll-history-navigation=0 \
-  --check-for-update-interval=31536000 --no-first-run \
+  --check-for-update-interval=31536000 --no-first-run --password-store=basic \
   --autoplay-policy=no-user-gesture-required   --use-fake-ui-for-media-stream \
   --user-data-dir="$HOME/.config/slate-kiosk"
