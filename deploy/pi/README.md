@@ -109,6 +109,14 @@ The truck box's ESPHome `secrets.yaml` needs the same SSID and password
 it every switch fails with "not authorized"; the network panel in the cockpit
 shows that error.
 
+**Wired and Wi-Fi at once.** On the bench the Pi can be on the home LAN through
+both `eth0` and `wlan1`. `install.sh` installs `network/99-arp.conf`
+(`arp_ignore=1`, `arp_announce=2`) so each interface answers ARP only for its
+own address. Without it the router sees both MACs claiming both IPs and won't
+hold a fixed IP for either. At home the truck Pi is fixed at **192.168.1.167 on
+Wi-Fi** (the address WOPR's Machines board uses, and the only link once it's in
+the truck) and **192.168.1.214 wired**.
+
 **Settings.** Home Wi-Fi (truck) and each driver's hotspot name/password and
 Bluetooth address (Drivers) go on `/settings`, masked like the API keys. For
 Bluetooth tethering, pair the phone once (`bluetoothctl`, then `pair`,
