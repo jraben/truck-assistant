@@ -633,6 +633,10 @@ button.tag::after { content: ""; position: absolute; inset: -12px -6px; }
    rise above every dialog, menu and the update screen (z-index 50-250). */
 .leaflet-container { isolation: isolate; }
 .emap.wx-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+/* Glass "clean" map (lib/basemap.ts): OSM tiles, muted in light themes, inverted in dark.
+   MapView marks a dark map with .dark on its container; other maps use .clean-dark on the layer. */
+.leaflet-layer.clean-base { filter: grayscale(.6) contrast(.9) brightness(1.05); }
+.dark .leaflet-layer.clean-base, .leaflet-layer.clean-base.clean-dark { filter: invert(1) hue-rotate(180deg) grayscale(.5) brightness(.85) contrast(.9); }
 .elegend { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; font-size: var(--fs-caption); color: var(--fg-dim); }
 .elegend i { display: inline-block; width: 18px; height: 5px; border-radius: 3px; margin-right: var(--s05); }
 .echart svg { width: 100%; height: 240px; display: block; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--panel); }
