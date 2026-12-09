@@ -24,5 +24,5 @@ exec "$BROWSER" \
   --window-size="$SIZE" --window-position="$POS" \
   --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
   --disable-features=Translate,TranslateUI --disable-pinch --overscroll-history-navigation=0 \
-  --check-for-update-interval=31536000 --no-first-run \
+  --check-for-update-interval=31536000 --no-first-run --password-store=basic \
   --user-data-dir="$HOME/.config/slate-mirror"

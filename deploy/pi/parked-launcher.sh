@@ -31,7 +31,7 @@ while :; do
     elif [ "$action" = open ] && [ -n "$url" ]; then
       "$BROWSER" --app="$url" --kiosk --start-fullscreen --window-position=0,0 --window-size=1920,720 \
         --user-data-dir="$HOME/.config/slate-parked" --autoplay-policy=no-user-gesture-required \
-        --noerrdialogs --disable-infobars --no-first-run & pid=$!
+        --noerrdialogs --disable-infobars --no-first-run --password-store=basic & pid=$!
     fi
   fi
   # the window was closed by hand (Alt+F4, the app's own exit): forget it
