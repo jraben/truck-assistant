@@ -1,5 +1,6 @@
 /* The Map view (map/MapView.tsx) */
-.mapv { position: relative; height: 100%; padding: 0; overflow: hidden; }
+/* isolation: the map and its overlay bar (z-index 500) stack inside this card, under dialogs and menus. */
+.mapv { position: relative; height: 100%; padding: 0; overflow: hidden; isolation: isolate; }
 .mapv-map { position: absolute; inset: 0; background: var(--panel-2); }
 /* Dark themes: invert only the online raster map; the offline vector map has its own dark style. */
 .mapv-map.dark .leaflet-layer.osm-base { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
