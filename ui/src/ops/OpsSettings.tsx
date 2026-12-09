@@ -107,7 +107,7 @@ export function BackupsSection() {
       {t.kind === 'http' && <div class="fields form">
         <label class="f"><span>Upload URL (each file is PUT under it)</span><input type="url" value={t.url} onInput={(e) => setT({ ...t, url: val(e) })} /></label>
         <label class="f"><span>Basic auth user:password</span><input type="password" autocomplete="off" value={t.auth ?? ''} onInput={(e) => setT({ ...t, auth: val(e) || null })} /></label></div>}
-      <label class="check"><input type="checkbox" checked={draft.includeSecrets} onChange={(e) => setDraft({ ...draft, includeSecrets: (e.target as HTMLInputElement).checked })} /> Include keys, tokens and Wi-Fi passwords</label>
+      <label class="check"><input type="checkbox" checked={draft.includeSecrets} onChange={(e) => setDraft({ ...draft, includeSecrets: (e.target as HTMLInputElement).checked })} /> Include keys, tokens and passwords (API keys, Home Assistant, Wi-Fi, Spotify, Plex, contacts, LTE, alerts)</label>
       {draft.includeSecrets && <p class="help" style="color:var(--warn)">Then anyone who can read the backup folder can use your HA token and API keys. Off by default; restoring without them keeps the truck's current ones.</p>}
       <div class="row wrap">
         <button class="btn primary" type="button" disabled={busy} onClick={() => void go(() => put('/api/backup/config', draft), 'Saved.')}>Save</button>

@@ -72,6 +72,55 @@ export function keepCurrentSecrets(restored: unknown, current: unknown): unknown
   return r;
 }
 
+/**
+ * The other settings files in DATA_DIR and their secret fields (dotted paths).
+ * contacts.json holds nothing but connection secrets, so it travels only with them.
+ */
+export type SecretPath = { path: string; bind?: string };
+export const EXTRA_FILES: { name: string; secrets: SecretPath[] | 'all' }[] = [
+  { name: 'media.json', secrets: [
+    { path: 'wopr.password', bind: 'wopr.url' }, { path: 'plex.token', bind: 'plex.url' }, { path: 'spotify.tokens', bind: 'spotify.clientId' },
+    { path: 'assistant.openai.apiKey', bind: 'assistant.openai.baseUrl' }, { path: 'assistant.claude.apiKey' }, { path: 'assistant.voice.apiKey', bind: 'assistant.voice.baseUrl' },
+  ] },
+  { name: 'remote.json', secrets: [{ path: 'lte.password', bind: 'lte.apn' }, { path: 'alerts.delivery.ntfy.token', bind: 'alerts.delivery.ntfy.server' }, { path: 'remote.token' }] },
+  { name: 'contacts.json', secrets: 'all' },
+];
+
+const getAt = (o: unknown, p: string[]): unknown => p.reduce<unknown>((v, k) => (isObj(v) ? v[k] : undefined), o);
+const blank = (v: unknown) => v === undefined || v === null || v === '' || (isObj(v) && Object.keys(v).length === 0);
+
+/** A copy of `raw` without the fields at `paths`. Pure. */
+export function stripPaths(raw: unknown, paths: SecretPath[]): unknown {
+  if (!isObj(raw)) return raw;
+  const o = structuredClone(raw);
+  for (const { path: p } of paths) {
+    const k = p.split('.');
+    const parent = getAt(o, k.slice(0, -1));
+    if (isObj(parent)) delete parent[k[k.length - 1]];
+  }
+  return o;
+}
+
+/**
+ * A restored file that left a secret behind gets the current one back, but only
+ * while it still goes to the same place (its `bind` field unchanged), so a backup
+ * can't redirect the truck's key to another server. Pure.
+ */
+export function fillPaths(restored: unknown, current: unknown, paths: SecretPath[]): unknown {
+  if (!isObj(restored) || !isObj(current)) return restored;
+  const r = structuredClone(restored);
+  for (const { path: p, bind } of paths) {
+    const k = p.split('.');
+    const cur = getAt(current, k);
+    if (blank(cur) || !blank(getAt(r, k))) continue;
+    if (bind && getAt(r, bind.split('.')) !== getAt(current, bind.split('.'))) continue;
+    let at: Record<string, unknown> = r;
+    for (const part of k.slice(0, -1)) { if (!isObj(at[part])) at[part] = {}; at = at[part] as Record<string, unknown>; }
+    at[k[k.length - 1]] = structuredClone(cur);
+  }
+  return r;
+}
+
 export type Manifest = { project: string; version: string; truckId: string; createdAt: string; includesSecrets: boolean; files: { name: string; size: number; sha256: string }[] };
 const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 const readJson = (f: string): unknown => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -102,6 +151,12 @@ export function makeBackup(db: Db, dataDir: string, o: { truckId: string; versio
   if (settings) entries.push({ name: 'settings.json', data: Buffer.from(JSON.stringify(o.includeSecrets ? settings : stripSettingsSecrets(settings), null, 2)) });
   const ops = readJson(path.join(dataDir, 'ops.json'));
   if (ops) entries.push({ name: 'ops.json', data: Buffer.from(JSON.stringify(o.includeSecrets ? ops : stripOpsSecrets(ops), null, 2)) });
+  for (const x of EXTRA_FILES) {
+    const raw = readJson(path.join(dataDir, x.name));
+    if (!raw || (!o.includeSecrets && x.secrets === 'all')) continue;
+    const out = o.includeSecrets || x.secrets === 'all' ? raw : stripPaths(raw, x.secrets);
+    entries.push({ name: x.name, data: Buffer.from(JSON.stringify(out, null, 2)) });
+  }
   entries.push(...clipsIndex(dataDir));
   const rdir = path.join(dataDir, 'receipts');
   if (existsSync(rdir)) for (const f of readdirSync(rdir)) if (/^[\w.-]+$/.test(f)) entries.push({ name: `receipts/${f}`, data: readFileSync(path.join(rdir, f)) });
@@ -139,8 +194,10 @@ export function stageRestore(dataDir: string, gz: Buffer): Manifest {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   for (const e of entries) {
-    if (!/^(cockpit\.db|settings\.json|ops\.json|clips(-index)?\.json|clips\/[\w.-]+\.json|receipts\/[\w.-]+)$/.test(e.name)) continue;
+    if (!/^(cockpit\.db|settings\.json|ops\.json|media\.json|remote\.json|contacts\.json|clips(-index)?\.json|clips\/[\w.-]+\.json|receipts\/[\w.-]+|driver-photos\/[a-z0-9-]+\.(jpg|png|webp))$/.test(e.name)) continue;
     let data = e.data;
+    const extra = EXTRA_FILES.find((x) => x.name === e.name);
+    if (extra && extra.secrets !== 'all') data = Buffer.from(JSON.stringify(fillPaths(JSON.parse(data.toString('utf8')), readJson(path.join(dataDir, e.name)), extra.secrets), null, 2));
     if (e.name === 'settings.json') data = Buffer.from(JSON.stringify(keepCurrentSecrets(JSON.parse(data.toString('utf8')), readJson(path.join(dataDir, 'settings.json'))), null, 2));
     if (e.name === 'ops.json') {
       const r = JSON.parse(data.toString('utf8')) as Record<string, Record<string, unknown>>;
@@ -163,7 +220,8 @@ export function applyPendingRestore(dataDir: string): boolean {
   if (!existsSync(path.join(dir, 'READY'))) return false;
   const keep = path.join(dataDir, 'backups', `before-restore-${stamp(new Date())}`);
   mkdirSync(keep, { recursive: true });
-  for (const f of ['cockpit.db', 'cockpit.db-wal', 'cockpit.db-shm', 'settings.json', 'ops.json']) {
+  for (const f of ['cockpit.db', 'cockpit.db-wal', 'cockpit.db-shm', 'settings.json', 'ops.json', ...EXTRA_FILES.map((x) => x.name)]) {
+    if (EXTRA_FILES.some((x) => x.name === f) && !existsSync(path.join(dir, f))) continue; // a file the backup didn't carry stays as it is
     const p = path.join(dataDir, f);
     if (existsSync(p)) renameSync(p, path.join(keep, f));
   }

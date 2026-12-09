@@ -6,7 +6,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { addMonths, dueStatus, keepTpms, mergeReminders } from '../src/ops/maintenance.ts';
 import { defaultReminders, type Reminder } from '../src/ops/config.ts';
 import { hashPassword, isLocal, needsAuth, RateLimiter, verifyPassword } from '../src/ops/auth.ts';
-import { applyPendingRestore, backupDue, EMPTY_STATUS, keepCurrentSecrets, makeBackup, openBackup, stageRestore, stripSettingsSecrets, toPrune } from '../src/ops/backup.ts';
+import { applyPendingRestore, backupDue, EMPTY_STATUS, EXTRA_FILES, fillPaths, keepCurrentSecrets, makeBackup, openBackup, stageRestore, stripSettingsSecrets, toPrune } from '../src/ops/backup.ts';
 import { readTar, writeTar } from '../src/ops/tar.ts';
 import { compareVersions, isNewer, parseRepo, Updater, PICKUP_TIMEOUT_MS, type Job, type Report, type Runner } from '../src/ops/updater.ts';
 import { openDb } from '../src/db.ts';
@@ -160,6 +160,39 @@ describe('backups', () => {
     expect(existsSync(path.join(dir, 'restore-pending'))).toBe(false);
     expect(applyPendingRestore(dir)).toBe(false);
     db2.close();
+  });
+  it('carries media, remote and contacts files: keys only when asked, current ones kept otherwise', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'bk-'));
+    const db = openDb(dir);
+    const media = { wopr: { url: 'http://w', username: 'j', password: 'WP' }, plex: { url: 'http://p', token: 'PT' }, spotify: { clientId: 'c', tokens: { jeff: { access: 'A' } } }, assistant: { openai: { apiKey: 'OK' }, claude: { apiKey: 'CK' }, voice: {} }, radio: { kjefUrl: 'http://k' } };
+    const remote = { lte: { apn: 'x', password: 'LP' }, alerts: { delivery: { ntfy: { topic: 't', token: 'NT' } } }, remote: { token: 'RT' } };
+    writeFileSync(path.join(dir, 'media.json'), JSON.stringify(media));
+    writeFileSync(path.join(dir, 'remote.json'), JSON.stringify(remote));
+    writeFileSync(path.join(dir, 'contacts.json'), JSON.stringify({ google: { secret: 'GS' } }));
+    const plain = openBackup(readFileSync(makeBackup(db, dir, { truckId: 'slate', version: '0.1.0', includeSecrets: false, now: new Date(2026, 10, 5, 2, 0, 0) }).file));
+    expect(plain.entries.map((e) => e.name).sort()).toEqual(['cockpit.db', 'media.json', 'remote.json']);
+    expect(plain.entries.filter((e) => e.name.endsWith('.json')).map((e) => e.data.toString()).join()).not.toMatch(/WP|PT|"A"|OK|CK|LP|NT|RT/);
+    const full = makeBackup(db, dir, { truckId: 'slate', version: '0.1.0', includeSecrets: true, now: new Date(2026, 10, 5, 3, 0, 0) });
+    const all = openBackup(readFileSync(full.file));
+    expect(all.entries.map((e) => e.name).sort()).toEqual(['cockpit.db', 'contacts.json', 'media.json', 'remote.json']);
+    // a plain backup restored keeps this truck's keys; a full one brings its own
+    writeFileSync(path.join(dir, 'media.json'), JSON.stringify({ ...media, radio: { kjefUrl: 'http://changed' } }));
+    stageRestore(dir, gzipSync(writeTar([{ name: 'manifest.json', data: Buffer.from(JSON.stringify({ ...plain.manifest })) }, ...plain.entries])));
+    db.close();
+    expect(applyPendingRestore(dir)).toBe(true);
+    const m = JSON.parse(readFileSync(path.join(dir, 'media.json'), 'utf8'));
+    expect(m.radio.kjefUrl).toBe('http://k');
+    expect(m.wopr.password).toBe('WP');
+    expect(m.spotify.tokens.jeff.access).toBe('A');
+    expect(JSON.parse(readFileSync(path.join(dir, 'remote.json'), 'utf8')).remote.token).toBe('RT');
+    expect(JSON.parse(readFileSync(path.join(dir, 'contacts.json'), 'utf8')).google.secret).toBe('GS'); // not in the backup: left alone
+  });
+  it('never hands a current key to a server the backup changed', () => {
+    const paths = EXTRA_FILES.find((x) => x.name === 'media.json')!.secrets as Parameters<typeof fillPaths>[2];
+    const cur = { plex: { url: 'http://plex.home', token: 'PT' }, wopr: { url: 'http://w', password: 'WP' } };
+    const r = fillPaths({ plex: { url: 'http://evil.example' }, wopr: { url: 'http://w' } }, cur, paths) as { plex: { token?: string }; wopr: { password?: string } };
+    expect(r.plex.token).toBeUndefined();
+    expect(r.wopr.password).toBe('WP');
   });
   it('runs nightly only on home Wi-Fi, parked, after the hour, once a day', () => {
     const cfg = { ...defaultOps().backup, enabled: true, hour: 2 };
