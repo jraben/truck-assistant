@@ -14,9 +14,14 @@ export function mapsInfo(fresh = false): Promise<MapsView | null> {
   return info;
 }
 
-/** A calmer online map for the Glass look (CARTO's light / dark styles on OpenStreetMap data). */
-export const cleanUrl = (dark: boolean) => `https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`;
-export const cleanLayer = (dark: boolean) => L.tileLayer(cleanUrl(dark), { maxZoom: 19, subdomains: 'abcd', attribution: `${OSM_ATTRIBUTION} &copy; <a href="https://carto.com/attributions">CARTO</a>` });
+/**
+ * A calmer online map for the Glass look: OpenStreetMap's tiles, toned down (light)
+ * or inverted (dark) by the `clean-base` CSS in styles.css. CARTO's light/dark tiles
+ * were used here until CARTO started requiring an API key (they now draw
+ * "API KEY REQUIRED"). `dark` stays in the signature: the CSS does the switch.
+ */
+export const cleanUrl = (_dark?: boolean) => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const cleanLayer = (dark: boolean) => L.tileLayer(cleanUrl(dark), { maxZoom: 19, attribution: OSM_ATTRIBUTION, className: dark ? 'clean-base clean-dark' : 'clean-base' });
 export const osmLayer = (attribution = OSM_ATTRIBUTION) => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution });
 
 /**
