@@ -12,6 +12,23 @@ URL="${SLATE_URL:-http://localhost:8080/}"
 # Blank-screen and power-saving off: this is a dashboard.
 xset s off 2>/dev/null; xset -dpms 2>/dev/null; xset s noblank 2>/dev/null
 
+# Screen mode on the first connected output (the bar; the mirror bar is the
+# last one, see kiosk-mirror.sh). The bar's EDID offers 1920x720, but the
+# video=HDMI-A-1:1920x1080@60D line in cmdline.txt adds 1920x1080 and X may
+# pick that instead. With no panel (on the bench) there's no EDID and X falls
+# back to 1024x768. So: SLATE_SCREEN_MODE if set, else 1920x720, else
+# 1920x1080, whichever the output lists first. Nothing changes if none fit.
+OUT=$(xrandr --query 2>/dev/null | awk '/ connected/ {print $1; exit}')
+if [ -n "$OUT" ]; then
+  MODES=$(xrandr --query 2>/dev/null | awk -v o="$OUT" '$1 == o {f = 1; next} f && /^[^ ]/ {exit} f {print $1}')
+  for m in ${SLATE_SCREEN_MODE:-} 1920x720 1920x1080; do
+    if printf '%s\n' "$MODES" | grep -qx "$m"; then
+      xrandr --output "$OUT" --mode "$m" 2>/dev/null
+      break
+    fi
+  done
+fi
+
 i=0
 until curl -fsS -o /dev/null http://localhost:8080/api/health || [ $i -ge 60 ]; do i=$((i+1)); sleep 1; done
 
