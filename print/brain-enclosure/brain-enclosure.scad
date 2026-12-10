@@ -1,9 +1,11 @@
 // =====================================================================
 // Slate Cockpit - brain enclosure
-// Vented box for a Raspberry Pi 4 or 5 + a CarPiHAT-style car power HAT
-// on top, with a bay beside it for a USB SSD (or an M.2-in-USB caddy).
+// Vented box for a Raspberry Pi 5 on a GeeekPi/52Pi N07 NVMe bottom board
+// (the SSD sits under the Pi on its PCIe port), a passive heatsink and a
+// 30 mm fan on the lid. Heat-set inserts in the standoffs and the lid lugs.
 // Mounting ears for the lower dash rail; glands/cutouts for 12 V, CAN,
-// HDMI and USB.
+// HDMI and USB. hat = true makes room for a CarPiHAT-style HAT on top;
+// ssd_bay = true brings back the old USB-SSD bay beside the Pi.
 //
 // Parts: "assembly", "box", "lid", "logo_red", "logo_white"   (each emitted in print orientation;
 //        the two logo parts fill the lid's engraving, for a two- or three-colour print)
@@ -19,8 +21,13 @@
 //     corner); microSD on the near short edge
 //   - HAT spec board 65 x 56 mm on the same hole pattern
 //  ASSUMED - CHECK BEFORE PRINTING:
-//   - stack height (stack_h): Pi 5 + active cooler + a HAT on ~16-18 mm
-//     spacers + its screw terminals. Measure the assembled stack.
+//   - stack height (stack_h): without a HAT, the USB/Ethernet ports (~16)
+//     or heatsink (<= 10) + air gap + the lid fan (10). With a HAT: Pi +
+//     HAT on ~16-18 mm spacers + its screw terminals. Measure it.
+//   - N07 (GeeekPi listing / manual): 87 x 56 mm, bolts under the Pi on
+//     the Pi's own 58 x 49 hole pattern with its 4x M2.5 x 16 spacers. The
+//     PCIe ribbon wraps round the Pi's microSD end (-X), so pi_x0 leaves
+//     room for the bend.
 //   - the CarPiHAT's terminal positions (12 V in, CAN H/L): glands are
 //     placed on the -X end above the SSD bay, away from the HAT edge
 //   - SSD size (ssd_*): default is a Samsung T7-class drive, 85 x 57 x 8
@@ -35,19 +42,28 @@ pi_l        = 85;      // mm
 pi_w        = 56;      // mm
 pi_t        = 1.6;     // mm
 pi_holes    = [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]]; // mm, 58 x 49 pattern
-pi_x0       = 3;       // mm gap from the -X wall (the microSD card sticks out ~2.5 mm)
+pi_x0       = 7;       // mm gap from the -X wall: the PCIe ribbon bends round this end, and the microSD sticks out ~2.5 mm
 pi_y0       = 1.5;     // mm gap from the -Y wall (HDMI/USB-C edge)
-standoff_h  = 6;       // mm floor to underside of the Pi
-standoff_d  = 6.5;     // mm
-m25_hole_d  = 3.6;     // mm M2.5 heat-set insert hole (2.2 for self-tapping screws instead)
-m25_hole_h  = 5;       // mm
+standoff_h  = 6;       // mm floor to underside of the N07 (room for an SSD on its underside)
+standoff_d  = 7.5;     // mm, ~2 mm of plastic round the insert so it doesn't split when pressed in
+m25_hole_d  = 3.6;     // mm M2.5 heat-set insert hole (M2.5 x 4 x 3.5 inserts; 2.2 for self-tapping screws instead)
+m25_insert_l= 4;       // mm insert length
+m25_hole_h  = m25_insert_l + 1.5;   // mm: deeper than the insert, so the melt and the screw tip have room
+
+/* ---------- N07 NVMe bottom board ---------- */
+n07         = true;    // the Pi sits on the N07, which sits on the floor standoffs
+n07_l       = 87;      // mm
+n07_t       = 1.6;     // mm
+n07_gap     = 16;      // mm, the kit's M2.5 x 16 spacers, N07 top to Pi underside
+under_pi    = standoff_h + (n07 ? n07_t + n07_gap : 0);   // floor to underside of the Pi
 
 /* ---------- stack ---------- */
-stack_h     = 38;      // ASSUMED mm, Pi underside to the top of the tallest HAT part; measure it
+hat         = false;   // a CarPiHAT-style HAT on top of the Pi
+stack_h     = hat ? 38 : 25;   // ASSUMED mm, Pi underside to the lid: HAT stack, or heatsink (10) + 3 gap + fan (10); measure it
 lid_clear   = 3;       // mm above the stack
 
 /* ---------- SSD bay ---------- */
-ssd_bay     = true;
+ssd_bay     = false;   // the old USB-SSD bay beside the Pi (not needed with the N07)
 ssd_l       = 85;      // mm Samsung T7: 85 x 57 x 8
 ssd_w       = 57;      // mm
 ssd_t       = 8;       // mm
@@ -74,15 +90,16 @@ hdmi_win_x  = [4, 49];    // mm along the Pi from its corner: USB-C + 2x micro-H
 hdmi_win_h  = 10;         // mm
 sd_slot     = [14, 4];    // mm microSD access slot at -X
 gland_d     = 12.5;       // mm PG7 / M12 cable gland hole (12 V, CAN, spare)
-glands_x_end = [[78, 24], [100, 24]];  // [y, z] on the -X wall, above the SSD bay
-glands_y_side = [[50, 24]];            // [x, z] on the +Y wall
+// [y, z] on the -X wall: above the Pi, clear of the ribbon bend and the lid lip (a PG7 nut is ~19 mm across)
+glands_x_end = ssd_bay ? [[78, 24], [100, 24]] : [[14.75, 41], [44.75, 41]];
+glands_y_side = ssd_bay ? [[50, 24]] : [];   // [x, z] on the +Y wall; no room beside the GPIO header and USB ports without the bay
 
 /* ---------- vents and fan ---------- */
 vent_w      = 2.5;     // mm slot width
 vent_pitch  = 6;       // mm
-fan         = true;    // 40 mm fan on the lid above the Pi
-fan_size    = 40;      // mm
-fan_holes   = 32;      // mm hole pitch
+fan         = true;    // 30 mm fan on the lid, blowing down on the heatsink
+fan_size    = 30;      // mm (CanaKit-style 30 x 30 x 7-10 Pi fan; 40 with fan_holes 32 for a 40 mm fan)
+fan_holes   = 24;      // mm hole pitch
 fan_screw_d = 3.4;     // mm (M3 or the fan's self-tappers)
 fan_at      = [35, 28];// mm on the Pi, from its corner
 
@@ -102,7 +119,7 @@ ear_len     = 18;      // mm beyond the box at each X end
 ear_t       = 4;       // mm
 ear_slot_d  = 6.6;     // mm 1/4-20 or M6 (T-track bolts are usually 1/4-20); 5.4 for M5
 ear_slot_len= 8;       // mm slot length (along X) for adjustment
-ear_hole_pitch = 70;   // mm between the two slots on each ear (along Y)
+ear_hole_pitch = 46;   // mm between the two slots on each ear (along Y); 70 fits the wider bay version
 
 $fn = 40;
 eps = 0.01;
@@ -110,11 +127,12 @@ eps = 0.01;
 /* ---------- derived ---------- */
 in_l = max(pi_x0 + pi_l + 1, ssd_bay ? ssd_l + 2*ssd_clear + 2 : 0);
 in_w = pi_y0 + pi_w + (ssd_bay ? ssd_gap + ssd_w + 2*ssd_clear + strap_slot[0] + 1.5 : 2);
-in_h = standoff_h + stack_h + lid_clear;
+in_h = under_pi + stack_h + lid_clear;
 out_l = in_l + 2*wall;
 out_w = in_w + 2*wall;
 out_h = floor_t + in_h;
-pz = floor_t + standoff_h;                  // underside of the Pi
+pz = floor_t + under_pi;                    // underside of the Pi
+nz = floor_t + standoff_h;                  // underside of the N07
 ssd_y0 = pi_y0 + pi_w + ssd_gap;            // bay start (inside coords)
 ssd_x0 = (in_l - ssd_l) / 2 - ssd_clear;    // bay start along X, centred
 function ix(x) = wall + x;                  // inside coords -> box coords
@@ -159,7 +177,7 @@ module box() {
         if (ssd_bay) for (y = [ssd_y0 - strap_slot[0] - 0.2, ssd_y0 + ssd_w + 2*ssd_clear + 0.2])
             translate([ix(in_l/2 - strap_slot[1]/2), iy(y), -1]) cube([strap_slot[1], strap_slot[0], floor_t + 2]);
         // side vents high on the +Y wall and on the -Y wall past the HDMI window (hot air out)
-        for (x = [ix(10) : vent_pitch : ix(in_l - 10)]) if (abs(x - ix(glands_y_side[0][0])) > gland_d/2 + 3)
+        for (x = [ix(10) : vent_pitch : ix(in_l - 10)]) if (len(glands_y_side) == 0 || abs(x - ix(glands_y_side[0][0])) > gland_d/2 + 3)
             translate([x, out_w - wall - 1, out_h - 16]) cube([vent_w, wall + 2, 10]);
         for (x = [ix(pi_x0 + hdmi_win_x[1] + 6) : vent_pitch : ix(in_l - 6)])
             translate([x, -1, out_h - 16]) cube([vent_w, wall + 2, 10]);
@@ -168,7 +186,7 @@ module box() {
             translate([s ? out_l + ear_len/2 : -ear_len/2, y, -1]) hull()
                 for (d = [-ear_slot_len/2, ear_slot_len/2]) translate([d, 0, 0]) cylinder(d = ear_slot_d, h = ear_t + 2);
     }
-    // Pi standoffs
+    // standoffs: under the N07 (the Pi sits on its spacers), or under the Pi
     for (h = pi_holes) translate([ix(pi_x0 + h[0]), iy(pi_y0 + h[1]), floor_t - eps]) difference() {
         cylinder(d = standoff_d, h = standoff_h + eps);
         translate([0, 0, standoff_h - m25_hole_h]) cylinder(d = m25_hole_d, h = m25_hole_h + 1);
@@ -240,7 +258,8 @@ module lid_logo_2d(part = "all") {
     fy = out_w - iy(pi_y0 + fan_at[1]);
     fx = ix(pi_x0 + fan_at[0]);
     vent_end = out_w - iy(ssd_y0 + ssd_w - 6) + (ssd_w - 12);   // the vents' edge nearest the fan
-    band_y = (vent_end + (fy - fan_size / 2)) / 2;
+    band_y = ssd_bay ? (vent_end + (fy - fan_size / 2)) / 2
+                     : (fy + fan_size / 2 + out_w - wall) / 2;   // between the fan and the lid's edge
     side_x = (fx + fan_size / 2 + out_l - wall) / 2;            // centred in the space beside the fan
     translate([side_x, fy]) mirror([0, 1, 0]) glyph_2d(logo_w, part);
     if (part != "red") translate([out_l / 2, band_y]) mirror([0, 1, 0])
@@ -252,7 +271,14 @@ module logo_piece(part) linear_extrude(logo_depth) lid_logo_2d(part);
 
 module pi_dummy() {
     color("green") translate([ix(pi_x0), iy(pi_y0), pz]) cube([pi_l, pi_w, pi_t]);
-    color("darkgreen", 0.7) translate([ix(pi_x0), iy(pi_y0), pz + 18]) cube([65, pi_w, pi_t]);
+    if (hat) color("darkgreen", 0.7) translate([ix(pi_x0), iy(pi_y0), pz + 18]) cube([65, pi_w, pi_t]);
+    if (n07) {
+        color("black") translate([ix(pi_x0 - (n07_l - pi_l)), iy(pi_y0), nz]) cube([n07_l, pi_w, n07_t]);
+        color("dimgray") translate([ix(pi_x0 + 20), iy(pi_y0 + 20), nz + n07_t]) cube([42, 22, 2.4]);   // 2242 SSD
+        for (h = pi_holes) color("gold") translate([ix(pi_x0 + h[0]), iy(pi_y0 + h[1]), nz + n07_t]) cylinder(d = 5, h = n07_gap, $fn = 6);
+        color("orange") translate([ix(pi_x0 - 4), iy(pi_y0 + 18), nz + n07_t]) cube([0.6, 20, n07_gap + pi_t]);   // PCIe ribbon
+    }
+    color("#e0a400") translate([ix(pi_x0 + 26), iy(pi_y0 + 18), pz + pi_t]) cube([22, 22, 10]);   // heatsink
     color("silver") translate([ix(pi_x0 + pi_l - 20), iy(pi_y0 + 2), pz + pi_t]) cube([22.5, 52, 14]);
     if (ssd_bay) color("dimgray") translate([ix(ssd_x0 + ssd_clear), iy(ssd_y0 + ssd_clear), floor_t]) cube([ssd_l, ssd_w, ssd_t]);
 }
