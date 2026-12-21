@@ -200,6 +200,61 @@ needs no adhesive.
   saved, and everything sleeps again. The Pi stays down below ~12.2 V
   (needs a resting-voltage check on a delivered truck).
 
+### Option: 24/7 parked recording on a house battery
+
+Added 2026-12-21 at Jeff's request. Continuous recording while parked needs
+its own battery, so the truck's 12 V is never the one that goes flat. Nothing
+here is bought or built yet.
+
+**How it works.** A 12 V LiFePO4 "house" battery feeds the Pi's power kit and
+the camera hub's buck. A DC-DC charger tops it up from the truck's 12 V while
+the ignition is on and isolates it when the truck is off. The Pi then stays on
+when you park, instead of powering off. The truck box and the tier-1 watch stay
+on the truck's 12 V, as now, so alerts and tracking still work if the house
+battery runs out.
+
+**Sizing** (all estimates):
+
+| | |
+|---|---|
+| Load parked | Pi 5–8 W + Jeff's pick cameras 7–10 W ≈ 15–20 W, 360–480 Wh a day |
+| Battery | 12 V 100 Ah LiFePO4 = 1,280 Wh, about 1,000 Wh usable (stop at ~20 %) |
+| Runtime | about 2–2.5 days parked, then the Pi shuts down cleanly |
+| Recharge | 20 A charger ≈ 270 W, so about 4 hours of driving from empty |
+| Storage | 3–4 cameras at ~4 Mbps each ≈ 130–170 GB a day: the 256 GB NVMe holds about 1.5 days as a loop. Clips are kept separately (`clips/`). |
+
+**Parts** (prices are typical street prices, not quotes):
+
+| Part | Role | Est. $ |
+|---|---|---|
+| 12 V 100 Ah LiFePO4 with a built-in BMS that has a **high-temperature cutoff** | House battery | 200–300 |
+| 12→12 V DC-DC charger, 20 A, ignition-sense input (Renogy DCC1212-20 / Victron Orion-Tr Smart 12/12-18 class) | Charges it only while driving; isolates it parked | 100–150 |
+| 40 A fuse at each battery (charger input), 15 A fuse on the load side, a battery disconnect switch, 8 AWG wire | Protection | 40–60 |
+| INA226 board + shunt on the house battery (already in the BOM as optional) | State of charge for the shutdown and the dash | 10–20 |
+| **Total** | | **≈ 350–530** |
+
+**Phoenix heat is the hard part.** LiFePO4 is rated to about 60 °C on discharge
+and 45 °C on charge, and a parked cab in July passes both. Mount it under a seat
+or in a shaded, vented box, never on the dash or in a closed bed box in the sun.
+Buy one whose BMS cuts out on high temperature. The Pi in its case will also
+throttle in a 70 °C cab: 24/7 recording in summer may mean fewer cameras or
+event-only recording on the hottest days.
+
+**Software changes** (not done yet):
+- `slate-ign-watch`: with a house battery, don't power the Pi off on ignition
+  off. Power it off when the house battery falls to ~12.8 V resting (about
+  20 %), read from the INA226.
+- Recording: switch from event clips to a continuous loop while parked, still
+  saving locked clips on vibration or a scene change.
+- Dash and alerts: show house-battery percent; alert at 30 % parked.
+
+**Open questions before buying:**
+- How much current the Slate's 12 V system can give a charger while driving.
+  Start the charger at its lowest setting and measure.
+- Whether the Slate keeps its own 12 V topped from the main pack while parked.
+  If it does, a smaller house battery, or none, may be enough.
+- Where under the seat or in the bed it fits, out of the sun.
+
 ---
 
 ## 4. Wiring and routing
