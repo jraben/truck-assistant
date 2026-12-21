@@ -88,7 +88,7 @@ export const DEFAULT_LAYOUT: Layout = {
     { id: 'traffic', label: 'Traffic', widgets: [
       { type: 'trafficAhead', col: 1, row: 1, w: 12, h: 2 },
     ] },
-    { id: 'trips', label: 'Trips', widgets: [
+    { id: 'trips', label: 'Past trips', widgets: [
       { type: 'trips', col: 1, row: 1, w: 12, h: 2 },
     ] },
     { id: 'cams', label: 'Cams', widgets: [

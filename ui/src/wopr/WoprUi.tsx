@@ -59,7 +59,7 @@ export function WoprSubtitle() {
 export const nextStore = store<NextStatus | null>(null);
 let nextTimer: number | undefined, nextUsers = 0;
 async function loadNext() { try { nextStore.set(await api<NextStatus>('/api/wopr/next')); } catch { /* keep */ } }
-function useNext() {
+export function useNext() {
   useEffect(() => {
     nextUsers++;
     void loadNext();
@@ -69,8 +69,8 @@ function useNext() {
   return useStore(nextStore);
 }
 
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
-const dayOf = (iso: string) => {
+export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+export const dayOf = (iso: string) => {
   const d = new Date(iso), now = new Date();
   if (d.toDateString() === now.toDateString()) return '';
   const t = new Date(now); t.setDate(now.getDate() + 1);
