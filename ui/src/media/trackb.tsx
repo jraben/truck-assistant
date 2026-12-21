@@ -17,8 +17,7 @@ export const MEDIA_ICON = 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M21 1
 export const MEDIA_VIEW: Layout['views'][number] = {
   id: 'media', label: 'Media', widgets: [
     { type: 'media', col: 1, row: 1, w: 9, h: 2 },
-    { type: 'nowPlaying', col: 10, row: 1, w: 3, h: 1 },
-    { type: 'nextAppointment', col: 10, row: 2, w: 3, h: 1 },
+    { type: 'nowPlaying', col: 10, row: 1, w: 3, h: 2 },
   ],
 };
 

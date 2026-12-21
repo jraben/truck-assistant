@@ -36,7 +36,7 @@ export function MapW(props: WP) {
 }
 
 /** The live map on its own (the Map view, and the Glass Drive layout's right side). */
-export function MapPane({ s, props }: WP) {
+export function MapPane({ s, go, props }: WP) {
   /** The Glass Drive look: a status pill and round buttons (recentre, close-up, +, −) instead of Leaflet's zoom. */
   const glass = !!props?.glass;
   const el = useRef<HTMLDivElement>(null);
@@ -114,6 +114,8 @@ export function MapPane({ s, props }: WP) {
           <button type="button" aria-label="Close up on the truck" onClick={() => { setFollow(true); if (gps) map.current?.setView([gps.lat, gps.lon], 17); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18v-3l-2-5H5l-2 5zM6 15v2M18 15v2M7 12h1M16 12h1" /></svg>
           </button>
+          {/* Full screen: the Map view (it left the dock 2026-12-21; the truck at the dock's left comes back). */}
+          {go && <button type="button" aria-label="Map full screen" title="Full screen" onClick={() => go('map')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>}
           <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomIn()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
           <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomOut()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
         </div>

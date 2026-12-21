@@ -6,7 +6,7 @@
 // against the limit, instead of a dial. Calm at speed: the dock's apps that lock
 // while moving are dimmed, the map never asks for anything.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { State } from '../../../brain/src/types.ts';
 import { V, whyGps, whySoc } from '../components/common.tsx';
 import { useStore } from '../lib/brain.ts';
@@ -20,6 +20,7 @@ import { estimateDriveKw, overLimit } from './logic.ts';
 import { TruckRear, TruckSide } from './TruckArt.tsx';
 import { laneSeconds, speedBar } from './glassLogic.ts';
 import { compassPoint } from '../gauges/logic.ts';
+import { dayOf, timeOf, useNext, WazeLinkModal } from '../wopr/WoprUi.tsx';
 
 /** The truck from behind on a road: lanes that run with the speed, a blue path ahead, the
  *  limit on a red-ring roundel beside it, brake lamps lit while slowing. */
@@ -58,7 +59,7 @@ function ChaseView({ s, limit }: { s: State | null; limit: number | null }) {
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>;
 const DOCK: { view: string; label: string; d: string; lockedWhileMoving?: boolean }[] = [
   { view: 'media', label: 'Media', d: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' },
-  { view: 'carplay', label: 'CarPlay', d: 'M4 5h16v12H4zM8 21h8M12 17v4M9 11h6M12 8v6' },
+  { view: 'carplay', label: 'CarPlay', d: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM10 8.5v7l6-3.5z' },
   { view: 'charge', label: 'Charge', d: 'M13 2 4 14h7l-1 8 9-12h-7z' },
   { view: 'cams', label: 'Cams', d: 'M3 7h12v10H3zM15 10l6-3v10l-6-3' },
   { view: 'roadtrip', label: 'Trip', d: 'M4 19c4-1 4-6 8-7s4-6 8-7M4 19h.01M20 5h.01' },
@@ -119,6 +120,24 @@ function NowPlayingCard({ s, go }: { s: State | null; go: WP['go'] }) {
   );
 }
 
+/** The next calendar appointment under what's playing (moved here from Media, Jeff 2026-12-21); tap to navigate. */
+function NextApptCard() {
+  const n = useNext();
+  const [nav, setNav] = useState(false);
+  const a = n?.next ?? null;
+  const why = n === null ? 'Asking WOPR…' : !n.configured ? 'WOPR not connected' : !n.online ? 'Calendar offline' : 'Nothing in the next day and a half';
+  return (
+    <div class="g-npcard g-appt">
+      <button type="button" class="g-np" disabled={!a?.location} onClick={() => setNav(true)}
+        aria-label={a ? `Next appointment ${dayOf(a.start)}${timeOf(a.start)}: ${a.title}` : `Next appointment: ${why}`}>
+        <span class="g-np-art g-appt-time num">{a ? <>{timeOf(a.start)}{dayOf(a.start) && <small>{dayOf(a.start).trim()}</small>}</> : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>}</span>
+        <span class="g-np-txt"><b class="ellip">{a?.title ?? 'No appointments'}</b><span class="ellip dimtxt">{a ? (a.location ?? 'No address on the event') : why}</span></span>
+      </button>
+      {nav && a?.location && <WazeLinkModal title={a.title} where={a.location} onClose={() => setNav(false)} />}
+    </div>
+  );
+}
+
 export function GlassDrive({ s, go }: WP) {
   const { driver, settings } = useActiveDriver();
   const dd = driverDrive(driver);
@@ -158,14 +177,14 @@ export function GlassDrive({ s, go }: WP) {
         <div class="g-barlbl"><span class="num">{kw !== null && kw > 0 ? `${kw} KW` : '0 KW'}</span><span>{limit !== null ? `LIMIT ${limit}` : moving ? '' : 'IDLE'}</span></div>
         <div class="g-truck">
           {moving ? <ChaseView s={s} limit={limit} /> : <div class="g-side"><TruckSide t={t} id="glass-side" /></div>}
+          <div class="g-caption">MY TRUCK</div>
         </div>
-        <div class="g-caption">MY TRUCK</div>
         <div class="g-stats">
           <Stat label="TRIP" icon="M4 19 9 5M20 19 15 5M12 7v2M12 12v2M12 17v2">{s?.trip ? <>{s.trip.miles.toFixed(1)}<small> mi</small></> : <V v={null} why="No trip yet: it starts when you drive" />}</Stat>
-          <Stat label="GEAR" icon="M6 4v16M18 4v16M6 12h12">{gear ? <span title={gearWhy}>{gear}</span> : <V v={null} why="Only reverse is wired" />}</Stat>
           <Stat label="RANGE" icon="M13 2 4 14h7l-1 8 9-12h-7z">{range === null ? <V v={null} why={whySoc(s)} /> : <>{Math.round(range)}<small> mi</small></>}</Stat>
         </div>
         <NowPlayingCard s={s} go={go} />
+        <NextApptCard />
       </section>
       <section class="g-map" aria-label="Map"><MapPane s={s} go={go} props={{ type: 'map', glass: true }} /></section>
       <Dock s={s} go={go} />

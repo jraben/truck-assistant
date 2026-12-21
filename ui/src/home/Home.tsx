@@ -18,7 +18,7 @@ type PanelView = { config: PanelConfig; home: { lat: number; lon: number; radius
 export const HOME_ICON = 'M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6';
 
 export const HOME_VIEW: Layout['views'][number] = {
-  id: 'home', label: 'Home', widgets: [
+  id: 'home', label: 'House', widgets: [
     { type: 'garage', col: 1, row: 1, w: 4, h: 2 },
     { type: 'homeCams', col: 5, row: 1, w: 8, h: 1 },
     { type: 'haPanel', col: 5, row: 2, w: 8, h: 1 },

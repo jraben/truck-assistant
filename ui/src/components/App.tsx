@@ -38,12 +38,16 @@ import { lowTires } from '../../../brain/src/vehicle.ts';
 import { PickupBanner, PickupPill } from './PickupBanner.tsx';
 import { askPassengerThen, PassengerAsk, PassengerPill } from '../drive/Passenger.tsx';
 import { useStripFit } from '../lib/stripFit.ts';
+import { withCleanupView } from '../lib/cleanupView.ts';
 import { RelayDots } from './RelayDots.tsx';
 import { loadCache, mergeOrder, pickOrder, pinLast, saveCache, type CachedOrder } from '../lib/railOrder.ts';
 
+/** CarPlay's own mark: a rounded square with a play triangle. */
+export const CARPLAY_ICON = 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM10 8.5v7l6-3.5z';
+
 const ICONS: Record<string, string> = {
   drive: 'M4 16a8 8 0 1 1 16 0M12 16l4-5',
-  carplay: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 12h8M12 8v8',
+  carplay: CARPLAY_ICON,
   control: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8',
   charge: 'M13 2 4 14h7l-1 8 9-12h-7z',
   roadtrip: 'M4 20l4-16M20 20l-4-16M12 6v2M12 11v2M12 16v2',
@@ -105,7 +109,7 @@ export function App({ page }: { page?: AppPage } = {}) {
   const base = driver?.layout?.views?.length ? driver.layout : DEFAULT_LAYOUT;
   // The Mirror screen joins the rail only while Settings › Cameras › Mirror screen is on.
   const mirrorOn = !!useStore(camStatusStore)?.mirrorScreen;
-  const layout = useMemo(() => withMirrorView(foldTrafficIntoMap(withFamilyView(withGaugesView(withMapView(withParkedView(withHomeView(withMediaView(base))))))), mirrorOn), [base, mirrorOn]);
+  const layout = useMemo(() => withMirrorView(withCleanupView(foldTrafficIntoMap(withFamilyView(withGaugesView(withMapView(withParkedView(withHomeView(withMediaView(base)))))))), mirrorOn), [base, mirrorOn]);
   const [view, setView] = useState(() => viewFromHash(layout));
   const [picker, setPicker] = useState(false);
   const [driverOpen, setDriverOpen] = useState(false);
@@ -212,14 +216,12 @@ export function App({ page }: { page?: AppPage } = {}) {
   // Glass themes use the GlassDash frame: no top bar or left rail, one dock along the bottom
   // (the car for Drive, the weather, the screens as app tiles, then status and the clock).
   const docked = !!shown.current?.glass;
-  // The dock shows as many tiles as fit: 8 on a tablet, fewer on a phone (the rest go in All apps).
-  const [vw, setVw] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth));
-  useEffect(() => { const f = () => setVw(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  const tiles = vw < 480 ? 4 : vw < 700 ? 5 : vw < 1000 ? 6 : 8;
+  // Every screen is in the dock, labelled, with no All-apps menu (Jeff, 2026-12-21); it scrolls sideways if it
+  // runs out of room. The Drive tile is the truck at the left, and Map is opened full screen from the Drive map.
   const clock = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const railEl = (
-    <Rail entries={order.filter((id) => !(docked && id === 'drive')).map((id) => byId.get(id)!)} editing={editing} onEdit={setEditing} onReorder={(next) => reorder(docked && order.includes('drive') ? ['drive', ...next] : next)}
-      locked={!!s?.drive?.lockout.bigTargets} horizontal={docked} maxTiles={tiles}
+    <Rail entries={order.filter((id) => !(docked && (id === 'drive' || id === 'map'))).map((id) => byId.get(id)!)} editing={editing} onEdit={setEditing} onReorder={(next) => reorder(docked ? [...order.filter((id) => id === 'drive' || id === 'map'), ...next] : next)}
+      locked={!!s?.drive?.lockout.bigTargets} horizontal={docked}
       parkLocked={!!s?.drive?.lockout.locked && !s.drive.lockout.passenger} onParkLocked={askPassengerThen} />
   );
 
@@ -247,7 +249,8 @@ export function App({ page }: { page?: AppPage } = {}) {
             <a class={`dock-car ${cur.id === 'drive' && !page ? 'on' : ''}`} href={page ? '/#drive' : '#drive'} aria-label="Drive"
               aria-current={cur.id === 'drive' && !page ? 'page' : undefined}
               onClick={(e) => { if (!page) { e.preventDefault(); go('drive'); } }}>
-              <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M4 17c0-3 1-5 4-6l6-5c2-1.5 4-2 7-2h6c3 0 5 1 7 3l4 4c4 .5 6 2.5 6 6v1H4z" /><circle cx="13" cy="18" r="3.5" /><circle cx="36" cy="18" r="3.5" /></svg>
+              <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M2 18v-5.5c0-.8.5-1.5 1.5-1.5H21l3.2-5.8c.5-.8 1.2-1.2 2.1-1.2H35c1.2 0 2 .5 2.6 1.4L41 11h3.5c1 0 1.5.7 1.5 1.5V18z" /><path class="win" d="M26.5 6.5h4.5v4.5h-7z M33 6.5h1.6c.6 0 1 .3 1.3.8l2 3.7H33z" /><circle cx="11" cy="18" r="3.5" /><circle cx="37" cy="18" r="3.5" /></svg>
+              <span class="rl">Drive</span>
             </a>
             <WeatherStrip s={s} />
           </div>
