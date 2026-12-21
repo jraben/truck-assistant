@@ -106,6 +106,7 @@ Wiring parts for the truck box (fuse taps, 40A relays, terminals) are in group 7
 | Budget 360° "bird view" kit: 4 fisheye AHD cams + stitching ECU with AV/AHD out | One stitched feed. Confirm the output format before buying. | 150–500 (use 250) | Optional (360°) | opt | — |
 | USB AV/CVBS capture stick (UVC) | 360 ECU output to the Pi | 15 | With the 360 kit | opt | — |
 | *premium:* Brandmotion SurroundVUE 360 (BM99SR) | Better calibration. Confirm it has a video out first. | 1,280–1,410 | Optional | opt | [brandmotion.com](https://brandmotion.com/) (main site) |
+| *24/7 parked option:* 12 V 100 Ah LiFePO4 house battery (BMS with high-temp cutoff) + 20 A DC-DC charger with ignition sense + fuses and disconnect | Runs the Pi and cameras ~2 days parked without touching the truck's 12 V. See `docs/cameras.md` › *Option: 24/7 parked recording*. | 350–530 | Optional (24/7 cams) | opt | e.g. [victronenergy.com](https://www.victronenergy.com/) (Orion-Tr Smart chargers) |
 
 ## 6. Remote and LTE (`docs/remote.md`)
 

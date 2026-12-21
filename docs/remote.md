@@ -18,6 +18,10 @@ up from the main pack while parked. So:
 | **1. Always-on watch** | its own small board next to the truck box: LilyGO T-SIM7080G-S3 (ESP32-S3 + SIM7080G LTE-M/NB-IoT + GNSS), `firmware/watch` | ~30 mW average at a 10-minute check-in | Cat-M IoT SIM (1NCE prepaid, or Hologram pay-as-you-go) | location, cabin temp, 12V, vibration, "truck moved", relay commands, **wake the Pi** |
 | **2. On demand** | the Pi, woken by tier 1 | 5–8 W while awake | USB LTE modem (Cat-4, Quectel EC25/EG25-G class) on a data SIM | live cameras, dashcam clips, the full cockpit remotely, software updates |
 
+For recording around the clock while parked, there is an optional house
+battery that keeps tier 2 awake for about two days: `docs/cameras.md` ›
+*Option: 24/7 parked recording on a house battery*.
+
 Tier 2 goes back to sleep after 10 minutes with no viewer (settable, plus a
 60-minute ceiling). The watch holds the car power board's ignition-sense input
 high while the Pi should be up and drops it when the brain says so.
