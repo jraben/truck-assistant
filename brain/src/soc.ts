@@ -31,6 +31,9 @@ export class SocModel {
   updatedAt: string | null = null;
   /** When the value last moved by an anchor (manual/CAN) or a whole-percent step. */
   private onAnchor?: (c: SocChange) => void;
+  /** The low point live readings are measured from, and whether a charge is under way (setCanLive). */
+  private live: { value: number; at: string } | null = null;
+  private rising = false;
 
   constructor(init?: SocSnapshot, onAnchor?: (c: SocChange) => void) {
     if (init && typeof init.value === 'number' && Number.isFinite(init.value)) {
@@ -38,12 +41,41 @@ export class SocModel {
       // A value carried over a restart is no longer a fresh reading.
       this.source = init.source === 'can' || init.source === 'manual' || init.source === 'estimate' ? 'estimate' : null;
       this.updatedAt = init.updatedAt;
+      // The truck's own last reading: a higher one after a restart was a charge.
+      if (init.source === 'can' && init.updatedAt) this.live = { value: this.value, at: init.updatedAt };
     }
     this.onAnchor = onAnchor;
   }
 
-  setManual(v: number, now = new Date()) { this.anchor(v, 'manual', now); }
+  setManual(v: number, now = new Date()) { this.live = null; this.rising = false; this.anchor(v, 'manual', now); }
   setCan(v: number, now = new Date()) { this.anchor(v, 'can', now); }
+
+  /**
+   * A reading straight from the truck, every couple of seconds. The value moves
+   * each time, but listeners hear only of a rise: once it reaches 2 points (a
+   * charge began), then each further step of it. One reading at a time would
+   * never look like a charge. The first reading after a guess tells us nothing
+   * about charging, so it only sets the start point.
+   */
+  setCanLive(v: number, now = new Date()) {
+    if (!Number.isFinite(v)) return;
+    const next = clampSoc(Math.round(v * 10) / 10), at = now.toISOString();
+    this.value = next; this.source = 'can'; this.updatedAt = at;
+    const from = this.live;
+    if (!from) { this.live = { value: next, at }; return; }
+    if (next <= from.value) {
+      // While charging, a flicker down of under a point is rounding, not driving.
+      if (!this.rising || next < from.value - 1) { this.live = { value: next, at }; this.rising = false; }
+      return;
+    }
+    if (!this.rising && next - from.value < 2) return;
+    this.rising = true;
+    this.live = { value: next, at };
+    this.onAnchor?.({ prev: from.value, next, source: 'can', prevAt: from.at, at });
+  }
+
+  /** The truck stopped answering: carry on from its last reading as an estimate. */
+  canLost() { if (this.source === 'can') this.source = 'estimate'; }
 
   private anchor(v: number, source: SocSource, now: Date) {
     if (!Number.isFinite(v)) return;

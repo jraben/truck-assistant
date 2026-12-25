@@ -271,7 +271,7 @@ Material rule for a Phoenix cab: **PLA softens at about 55–60 °C, so never us
    - Experiment with a camera direct on the P4 for instant reverse.
 5. **CAN discovery (read-only).**
    - If an OBD/diag port exists: sniff passively, map SoC, speed and charge state, then publish a decoder plug-in for other owners.
-   - Never transmit on the bus.
+   - Send nothing except allowlisted read requests on the OBD port (Jeff, 2026-12-25; rules in [plan-pi5](plan-pi5.md), Want 1).
 6. **Experimental video.**
    - Carlinkit CarPlay relay; measure fps and latency. Keep it only if it stays above 20 fps and below 250 ms.
    - Remote browser.

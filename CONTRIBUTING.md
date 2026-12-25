@@ -7,6 +7,8 @@ Slate Auto**; please don't present it as official.
 ## Ground rules
 
 - **Read-only on the truck.** Nothing here writes to the Slate's own systems.
+  Standard read requests on the OBD port are fine; `brain/src/obd/can.ts`
+  refuses anything else.
   Relays only switch circuits the owner added. A change that writes to the
   truck's CAN bus won't be merged.
 - **Unknown is null, never a guess.** The UI shows "—" with the reason.

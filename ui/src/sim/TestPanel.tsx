@@ -2,7 +2,7 @@
 // cockpit react. A side panel, so the screen behind it stays visible.
 //   Drive    gear, ignition, speed, which leg, auto loop vs manual
 //   Charge   plug in at home or a DC fast charger (sped up), unplug, set the level
-//   Truck    cabin heat, aux battery, a flat tire, the Five Switch, a bump, a tow-away
+//   Truck    the OBD port, cabin heat, aux battery, a flat tire, the Five Switch, a bump, a tow-away
 //   Cameras  every desk camera live, and the desk camera set back
 //   CarPlay  the simulator on or off (remembered in this browser)
 // The brain refuses all of it on a real truck (brain/src/simRoutes.ts answers 404).
@@ -199,12 +199,37 @@ function ChargeTab({ st, post }: TabProps) {
   );
 }
 
+const OBD_MODES = [['off', 'Off'], ['full', 'All values'], ['basic', 'Some values'], ['silent', 'No answer']] as const;
+
+/** The simulated OBD port and what the brain's reader got back. */
+function ObdRow({ st, set }: Pick<TabProps, 'st' | 'set'>) {
+  const o = useStore(stateStore)?.obd;
+  const n = (v: number | null, unit: string) => (v === null ? '—' : `${v}${unit}`);
+  return (
+    <div class="simrow col"><span class="lbl">OBD port</span>
+      <div class="simseg">
+        {OBD_MODES.map(([k, name]) => <button type="button" class={st.obd === k ? 'sel' : ''} onClick={() => void set({ obd: k })}>{name}</button>)}
+      </div>
+      {!o ? <span class="dimtxt">Off: the charge level is worked out from miles driven.</span>
+        : o.status === 'paused' ? <span class="dimtxt">Paused: the truck is off and unplugged, so nothing is asked.</span>
+        : o.status === 'silent' ? <span class="dimtxt">The truck isn't answering. The charge level goes back to an estimate.</span>
+        : <>
+            <span class="num">{n(o.soc, '%')} · health {n(o.sohPct, '%')} · {n(o.speedMph, ' mph')} · {n(o.odometerMi, ' mi')}</span>
+            <span class="num">cells {n(o.cellMinV, '')}–{n(o.cellMaxV, ' V')} · pack {n(o.packV, ' V')} · charging {n(o.chargeKw, ' kW')}</span>
+            {o.missing.length > 0 && <span class="dimtxt">No answer for: {o.missing.join(', ')}</span>}
+          </>}
+      <span class="dimtxt">Invented values. No real Slate has been read yet.</span>
+    </div>
+  );
+}
+
 function TruckTab({ st, set, post }: TabProps) {
   const deskGps = lsGet(DESK_TEST_KEY) === '1';
   const gpsStatus = useStore(tabletGpsStore);
   return (
     <div class="simgrid">
       <Readout st={st} />
+      <ObdRow st={st} set={set} />
       <div class="simrow"><span class="lbl">Cabin</span>
         <div class="simseg">
           <button type="button" class={st.cabinF === null ? 'sel' : ''} onClick={() => void set({ cabinF: null })}>Normal</button>

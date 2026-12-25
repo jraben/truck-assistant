@@ -3,12 +3,16 @@ import { cornerMph, mergeControl, roadMph, SimError, SimTruck, SIM_ROUTE, type S
 import { metersBetween } from '../src/geo.ts';
 import type { GpsFix } from '../src/gps.ts';
 
-const base: SimControl = { mode: 'auto', gear: 'park', ignition: false, targetMph: 35, loop: true, cabinF: null, auxV: null, lowTire: null, switches: [true, false, false, true, false], signal: null };
+const base: SimControl = { mode: 'auto', gear: 'park', ignition: false, targetMph: 35, loop: true, cabinF: null, auxV: null, lowTire: null, switches: [true, false, false, true, false], signal: null, obd: 'off' };
 
 describe('test panel controls', () => {
   it('takes the wheel from the loop when anything but the mode changes', () => {
     expect(mergeControl(base, { targetMph: 50 }).mode).toBe('manual');
     expect(mergeControl({ ...base, mode: 'manual' }, { mode: 'auto' }).mode).toBe('auto');
+  });
+  it('leaves the loop driving when only the OBD port changes', () => {
+    expect(mergeControl(base, { obd: 'full' })).toMatchObject({ mode: 'auto', obd: 'full' });
+    expect(() => mergeControl(base, { obd: 'write' as never })).toThrow(/obd/);
   });
   it('switches the ignition on when put in gear', () => {
     expect(mergeControl(base, { gear: 'reverse' })).toMatchObject({ gear: 'reverse', ignition: true });

@@ -67,3 +67,6 @@ remove later" (Jeff, 2026-11-05). Design docs are linked; a ✓ means built.
 ## Waiting on the truck (Q2 2027 delivery window)
 - CAN/OBD data (SoC, real gear, energy), Five Switch wiring, speaker input,
   dash depth, Tablet Mount, 12V behaviour when parked, reverse/ignition wires
+- ZEVonUDS reader for the brain, read requests only (approved 2026-12-25; rules in
+  [plan-pi5](plans/plan-pi5.md), Want 1). ✓ Simulated end to end (contract: "OBD reader"); still needs a real
+  CAN port, and no OBD reader bought until an owner has tested one

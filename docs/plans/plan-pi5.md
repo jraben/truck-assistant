@@ -129,10 +129,14 @@ Slate accessories Jeff already ordered are **not** included in these totals: Fiv
    - `tripd` subtracts energy as he drives: distance from GPS × a Wh/mi figure learned per trip, adjusted for speed and outside temperature.
    - Pack size is configurable. Current reporting says Slate moved to a **65 kWh LFP pack (~205 mi)**; earlier specs were 52.7/84.3 kWh [V, secondary sources].
 2. **Home charger session energy.** If the "Classic Level 2 Wall Charger" ($479) is the **Emporia Classic NACS 48A** that Treehouse (Slate's install partner) lists at exactly $479 [U: inferred, not confirmed by Slate], HA can read its session kWh through the community Emporia EV Charger HACS integration (cloud) [V exists; model coverage U]. The kWh added, times charging efficiency, re-anchors SoC after every home charge.
-3. **Passive CAN read [?].**
+3. **CAN read: listen first, then ask [?].**
    - The CarPiHAT's CAN port goes on the OBD-II connector, if Slate has one. Use `candump` with **listen-only mode** (`ip link set can0 type can bitrate 500000 listen-only on`).
    - Look for a frame that tracks SoC (it rises while charging and falls while driving).
-   - Nothing is ever transmitted. If the bus is gated, or there is no OBD port, fall back to 1 and 2.
+   - **Read-only requests are allowed (Jeff, 2026-12-25).** The brain may send standard read requests on the OBD port, because ZEVonUDS (SAE J1979-3) answers only when asked. It covers SoC, battery health, highest and lowest cell voltage, charge rate, speed and odometer. Whether the Slate supports it is unknown: [California's rule](https://www.law.cornell.edu/regulations/california/13-CCR-1962.5) lets small makers wait until 2028 models.
+     - Allowed: UDS `0x22` (read data) and `0x19` (read trouble codes), plus the flow-control frames long answers need. The code's allowlist (`brain/src/obd/can.ts`) is tighter for now: `0x22` on the standard F4xx values only.
+     - Never: clearing codes, writes, actuator or routine control, security access, session changes, resets or flashing. No raw frames from the UI or an API.
+     - Order: listen-only first on a new truck. Then try requests while parked, and turn listen-only off only for the reader.
+   - If the bus is gated, or there is no OBD port, fall back to 1 and 2.
 4. **Slate's own app.** It shows charge status and battery health, and works only near the truck [V]. There is no API, so it is not a source. Re-check when it ships late 2026.
 
 **Station data:**
@@ -278,7 +282,7 @@ Slate accessories Jeff already ordered are **not** included in these totals: Fiv
 | Shell | **Electron** (as `react-carplay` uses), one window, React renderer |
 | CarPlay | `node-carplay` (vendored, pinned), CPC200-CCPA; H.264 via WebCodecs/hardware decode; configurable resolution (up to 1080p60 claimed) [V] |
 | Audio | PipeWire + WirePlumber: CarPlay, librespot, Plexamp/web and Waze prompts into a mixer, then to the DAC (or BT A2DP sink); ducking rules |
-| Truck I/O | `truckd` (Node + `onoff`/`libgpiod`, SocketCAN listen-only, relay board over I²C/GPIO) publishes to MQTT |
+| Truck I/O | `truckd` (Node + `onoff`/`libgpiod`, SocketCAN listen-only plus allowlisted read requests (section 4, Want 1), relay board over I²C/GPIO) publishes to MQTT |
 | Charging | `charged` (Node) for AFDC + OCM + Overpass, scoring, and a SQLite cache along common routes (pre-fetched at home) |
 | Trips | `tripd` (gpsd → SQLite/SpatiaLite) — see Want 10 |
 | Messaging | Mosquitto (local) with a bridge to home |

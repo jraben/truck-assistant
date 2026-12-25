@@ -27,7 +27,7 @@ describe('turn signals', () => {
     expect(s.turnSignals).toEqual({ left: null, right: null });
   });
   it('the test panel has the stalk', () => {
-    const c = mergeControl({ mode: 'auto', gear: 'park', ignition: false, targetMph: 35, loop: true, cabinF: null, auxV: null, lowTire: null, switches: [false, false, false, false, false], signal: null }, { signal: 'left' });
+    const c = mergeControl({ mode: 'auto', gear: 'park', ignition: false, targetMph: 35, loop: true, cabinF: null, auxV: null, lowTire: null, switches: [false, false, false, false, false], signal: null, obd: 'off' }, { signal: 'left' });
     expect(c.signal).toBe('left');
     expect(() => mergeControl(c, { signal: 'up' as never })).toThrow(/signal/);
   });
