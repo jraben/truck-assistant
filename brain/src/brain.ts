@@ -12,12 +12,14 @@ import { HaClient, presenceOf } from './ha/client.ts';
 import { MqttLink } from './mqtt.ts';
 import { RELAY_IDS, type SettingsStore } from './settings.ts';
 import { SimTruck } from './sim.ts';
-import { rangeMi, SocModel, type SocChange, type SocSnapshot } from './soc.ts';
+import { rangeMi, socAfterMiles, SocModel, type SocChange, type SocSnapshot } from './soc.ts';
+import { ObdReader, type ObdState } from './obd/reader.ts';
+import { SimEcu } from './obd/simEcu.ts';
 import { TripDetector } from './tripDetector.ts';
 import { TripStore } from './trips.ts';
 import { applyTruckbox, parseTruckbox } from './truckbox.ts';
 import { ChargerFinder, type FinderSettings } from './chargers/finder.ts';
-import { ChargeService, isHome } from './charges/service.ts';
+import { ChargeService, isHome, MIN_RISE } from './charges/service.ts';
 import { chargePeakState, powerKw } from './charges/peak.ts';
 import { ChargeStore } from './charges/store.ts';
 import { SampleStore } from './roadtrip/samples.ts';
@@ -53,6 +55,12 @@ export const PRESENCE_MAX_AGE_MS = 10 * 60_000;
 /** The suggestion may still pick the driver while the trip is this young; after that it never switches. */
 const SUGGEST_WINDOW_MS = 2 * 60_000;
 const SUGGEST_WINDOW_MI = 0.3;
+/** Keep reading the OBD port this long after the ignition goes off or the cable comes out, for the last values. */
+const OBD_LINGER_MS = 10_000;
+/** No charge level from the OBD port for this long: it is an estimate again. */
+const OBD_LOST_MS = 30_000;
+/** Where the simulated odometer starts (invented). */
+const SIM_ODO_MI = 1234;
 
 /** Drivers whose phone is at the truck: within PRESENCE_M and heard from in the last PRESENCE_MAX_AGE_MS. Pure. */
 export function driversAtTruck(drivers: Driver[], presence: Map<string, { lat: number; lon: number; at: number } | null>, truck: { lat: number; lon: number }, now = Date.now()): Driver[] {
@@ -140,6 +148,12 @@ export class Brain extends EventEmitter {
   /** SIM: charge gained since the last anchor, in percentage points. */
   private simChargeOwed = 0;
   private simWasCharging = false;
+  /** SIM with the OBD port on: the truck's own charge level and odometer, which the brain only learns by asking. */
+  private simPack: { soc: number; odometerMi: number } | null = null;
+  private simEcu: SimEcu | null = null;
+  private obd: ObdReader | null = null;
+  private obdActiveUntil = 0;
+  private obdSocAt = 0;
   private discoveryOn = false;
 
   readonly db: Db;
@@ -182,6 +196,7 @@ export class Brain extends EventEmitter {
       network: null as unknown as State['network'],
       drive: null,
       chargePeak: null,
+      obd: null,
     };
     this.mqtt = config.mqttDisabled ? null : new MqttLink(config.mqttUrl, statusTopic(st.truckId));
     settings.onChange((next, prev) => this.onSettings(next, prev));
@@ -301,6 +316,7 @@ export class Brain extends EventEmitter {
     if (this.goalSoon) clearTimeout(this.goalSoon);
     if (this.stateTimer) clearTimeout(this.stateTimer);
     if (this.refreshSoon) clearTimeout(this.refreshSoon);
+    this.obd?.stop();
     this.sim?.stop();
     this.gpsd?.stop();
     this.drive.stop();
@@ -327,6 +343,58 @@ export class Brain extends EventEmitter {
     if (!last) return null;
     const end = Date.parse(last.endedAt ?? last.startedAt);
     return Date.now() - end < 15 * 60_000 ? last.id : null;
+  }
+
+  // ---- OBD port ----------------------------------------------------------------
+
+  /**
+   * Start or stop the reader to match the test panel. SIM only: there is no real
+   * CAN port here, so a real truck is never sent anything.
+   */
+  syncSimObd() {
+    if (!this.sim) return;
+    const mode = this.sim.status().obd;
+    if (mode === 'off') {
+      if (!this.obd) return;
+      this.obd.stop(); this.obd = null; this.simEcu = null; this.simPack = null;
+      this.soc.canLost(); this.saveSoc(true);
+      this.s.obd = null;
+      this.changed();
+      return;
+    }
+    if (this.simEcu) { if (this.simEcu.mode !== mode) { this.simEcu.mode = mode; this.obd?.retryNow(); } return; }
+    this.simPack = { soc: this.soc.value ?? 78, odometerMi: SIM_ODO_MI };
+    this.simEcu = new SimEcu(mode, () => {
+      const plug = this.sim!.status().charging;
+      return { speedMph: this.s.speedMph ?? 0, soc: this.simPack!.soc, odometerMi: this.simPack!.odometerMi, chargeKw: !plug ? 0 : plug.kind === 'fast' ? Math.min(plug.kw, kwAt(SIM_TRUE_CURVE, this.simPack!.soc)) : plug.kw };
+    });
+    this.obdActiveUntil = Date.now() + OBD_LINGER_MS;
+    this.obdSocAt = Date.now();
+    this.obd = new ObdReader(this.simEcu, { active: () => this.obdActive(), simulated: true, onUpdate: (o) => this.onObd(o) });
+    this.obd.start();
+  }
+
+  /** Read only while the truck is on or plugged in, plus a moment: a parked truck's 12V battery is left alone. */
+  private obdActive(): boolean {
+    const now = Date.now();
+    if (this.s.ignition || this.sim?.status().charging) this.obdActiveUntil = now + OBD_LINGER_MS;
+    return now < this.obdActiveUntil;
+  }
+
+  private onObd(o: ObdState) {
+    if (!this.obd) return;
+    this.s.obd = o;
+    if (o.soc !== null) { this.obdSocAt = Date.now(); this.soc.setCanLive(o.soc); this.saveSoc(); }
+    else if (o.status === 'paused') this.obdSocAt = Date.now(); // not lost, just not asking
+    else if (Date.now() - this.obdSocAt > OBD_LOST_MS) this.soc.canLost();
+    this.changed();
+  }
+
+  /** The test panel sets the level outright: on the truck itself when the OBD port is on, else like the slider. */
+  setSimSoc(v: number) {
+    if (this.simPack) this.simPack.soc = v;
+    if (!this.simPack || this.sim?.status().obd === 'silent') { this.setManualSoc(v); return; }
+    this.obdActiveUntil = Date.now() + OBD_LINGER_MS;
   }
 
   // ---- charging on-peak ---------------------------------------------------------
@@ -574,6 +642,10 @@ export class Brain extends EventEmitter {
 
   private addMiles(mi: number) {
     const st = this.settings.get();
+    if (this.simPack) {
+      this.simPack.soc = socAfterMiles(this.simPack.soc, mi, this.drive.efficiencyNow() || st.efficiencyMiPerKwh, st.packKwh);
+      this.simPack.odometerMi += mi;
+    }
     this.soc.addMiles(mi, this.drive.efficiencyNow() || st.efficiencyMiPerKwh, st.packKwh, new Date(), { canFollows: config.demo });
     this.drive.onMiles(mi, this.s.trip?.id ?? null);
     if (this.s.trip) {
@@ -617,7 +689,8 @@ export class Brain extends EventEmitter {
         nearestStation: (lat, lon) => this.finder.nearestKnown(lat, lon),
         driverId: this.driverId,
       });
-      if (session) console.log(`[charges] ${session.place} session #${session.id}: ${c.prev}% -> ${c.next}%${session.cost !== null ? `, $${session.cost.toFixed(2)}` : ', cost to enter'}`);
+      // Live readings extend a charge in small steps: log the bigger ones only.
+      if (session && c.prev !== null && c.next - c.prev >= MIN_RISE) console.log(`[charges] ${session.place} session #${session.id}: ${c.prev}% -> ${c.next}%${session.cost !== null ? `, $${session.cost.toFixed(2)}` : ', cost to enter'}`);
     } catch (e) { console.error('[charges] detection failed', e); }
   }
 
@@ -631,7 +704,8 @@ export class Brain extends EventEmitter {
    */
   private simChargeTick() {
     // At 0% the simulated truck stops and charges itself (sim.ts setEmpty), as a real one would have to.
-    this.sim?.setEmpty(this.soc.value !== null && this.soc.value <= 0);
+    const level = this.simPack?.soc ?? this.soc.value;
+    this.sim?.setEmpty(level !== null && level <= 0);
     const plug = this.sim?.status().charging ?? null;
     if (!plug) {
       if (this.simWasCharging) { this.simWasCharging = false; this.simChargeOwed = 0; this.setCanCharging(null); }
@@ -640,11 +714,14 @@ export class Brain extends EventEmitter {
     this.simWasCharging = true;
     this.setCanCharging(true);
     const st = this.settings.get();
-    const soc = this.soc.value ?? 0;
+    const soc = this.simPack?.soc ?? this.soc.value ?? 0;
     if (soc >= plug.targetPct) { this.sim!.unplug(); return; }
     // DC fast follows a charging curve (a little below the generic one, so the learned curve has something to learn).
     const kw = plug.kind === 'fast' ? Math.min(plug.kw, kwAt(SIM_TRUE_CURVE, soc)) : plug.kw;
-    this.simChargeOwed += (kw * plug.timeScale * config.simSpeedup) / 3600 / st.packKwh * 100;
+    const add = (kw * plug.timeScale * config.simSpeedup) / 3600 / st.packKwh * 100;
+    // OBD port on: the truck's own level climbs, and the brain only knows if the reader gets an answer.
+    if (this.simPack) { this.simPack.soc = Math.min(plug.targetPct, soc + add); return; }
+    this.simChargeOwed += add;
     // Anchor every 2 points, but never leave a last step under 2 (ChargeService ignores a rise that small).
     const reached = soc + this.simChargeOwed >= plug.targetPct;
     if (reached || (this.simChargeOwed >= 2 && plug.targetPct - (soc + this.simChargeOwed) >= 2)) {
@@ -833,6 +910,7 @@ export class Brain extends EventEmitter {
       network: { ...this.net.status, bytesThisMonth: { ...this.net.status.bytesThisMonth } },
       drive: this.drive.state(),
       chargePeak: this.s.chargePeak ? { ...this.s.chargePeak } : null,
+      obd: this.s.obd ? { ...this.s.obd, missing: [...this.s.obd.missing] } : null,
       // DEMO: a neighbourhood for the top bar, never an address.
       area: config.demo ? demoArea(this.s.gps?.fix ? this.s.gps : null, this.s.speedMph, this.s.gps?.headingDeg ?? null) : null,
     };

@@ -8,6 +8,7 @@
 // theft alert. Either way the brain only ever sees truck-box topics and fixes.
 import { bearingDeg, haversineMi, type LatLon } from './geo.ts';
 import type { GpsFix } from './gps.ts';
+import { SIM_OBD, type SimObd } from './obd/simEcu.ts';
 import { SIM_ROADS } from './simRoads.ts';
 
 type Leg = LatLon[];
@@ -64,6 +65,7 @@ export type SimControl = {
   auxV: number | null;
   lowTire: Wheel | null;      // that tire reads 22 psi
   switches: boolean[];        // the Five Switch, 1–5
+  obd: SimObd;                // how the simulated OBD port behaves (the brain runs the reader)
   signal: 'left' | 'right' | 'hazard' | null; // the turn-signal stalk
 };
 /** Plugged in: what kind of charger, its power, where to stop, and how much faster than real time. */
@@ -108,8 +110,9 @@ export function mergeControl(cur: SimControl, patch: Partial<SimControl>): SimCo
     if (!Array.isArray(patch.switches) || patch.switches.length !== 5) throw new SimError('switches: five booleans');
     c.switches = patch.switches.map(Boolean);
   }
-  // Touching anything but the mode takes the wheel from the loop.
-  if (patch.mode !== 'auto' && Object.keys(patch).some((k) => k !== 'mode')) c.mode = 'manual';
+  if (patch.obd !== undefined) { if (!SIM_OBD.includes(patch.obd)) throw new SimError(`obd: ${SIM_OBD.join(', ')}`); c.obd = patch.obd; }
+  // Touching anything but the mode or the OBD port takes the wheel from the loop.
+  if (patch.mode !== 'auto' && Object.keys(patch).some((k) => k !== 'mode' && k !== 'obd')) c.mode = 'manual';
   if (c.gear !== 'park') c.ignition = true; // in gear means on
   return c;
 }
@@ -125,7 +128,7 @@ export class SimTruck {
   private heading = 180;
   private relays: Record<string, boolean> = {};
   private timer: NodeJS.Timeout | null = null;
-  private ctl: SimControl = { mode: 'auto', gear: 'park', ignition: false, targetMph: 35, loop: true, cabinF: null, auxV: null, lowTire: null, switches: [true, false, false, true, false], signal: null };
+  private ctl: SimControl = { mode: 'auto', gear: 'park', ignition: false, targetMph: 35, loop: true, cabinF: null, auxV: null, lowTire: null, switches: [true, false, false, true, false], signal: null, obd: 'off' };
   private ign = false;
   private rev = false;
   private towLeft = 0;          // simulated seconds of being towed still to go

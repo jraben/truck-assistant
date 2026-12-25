@@ -6,6 +6,8 @@ export type * from './traffic/types.ts';
 export type * from './roadtrip/types.ts';
 import type { DriveSettings, DriveState, DriverDrive, TruckLook } from './drive/types.ts';
 export type * from './drive/types.ts';
+import type { ObdState } from './obd/reader.ts';
+export type { ObdState } from './obd/reader.ts';
 export type { Theme, ThemeSettings } from './themes.ts';
 
 export type Gear = 'P' | 'R' | 'N' | 'D';
@@ -42,6 +44,7 @@ export type State = {
   network: NetworkStatus;
   drive: DriveState | null;         // Track A: range modes, weather, limits, lockout, heat, brightness
   chargePeak: ChargePeak | null;    // charging during on-peak (null until the brain has looked)
+  obd: ObdState | null;             // read over the OBD port; null = no reader (always, on a real truck, for now)
   /** DEMO=1 only: the neighbourhood or road for the top bar ("Arcadia, Phoenix"); null otherwise. */
   area?: string | null;
   /** The active road trip, briefly (next stop, latest alert, the coach's line); null when none. */

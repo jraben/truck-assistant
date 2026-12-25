@@ -203,6 +203,17 @@ type State = {
   place: { stopId: number; name: string | null; since: string } | null;  // the stop the truck is at; null while driving
   network: NetworkStatus;           // how the cockpit is online (docs/connectivity.md)
   chargePeak: ChargePeak | null;    // charging at home during on-peak (see "Charging on-peak")
+  obd: ObdState | null;             // read over the OBD port (see "OBD reader"); null = no reader
+};
+
+type ObdState = {
+  status: 'starting' | 'answering' | 'silent' | 'paused';  // paused = truck off and unplugged
+  at: string | null;                // last answer
+  missing: string[];                // asked for, never answered ("Battery health")
+  simulated: boolean;
+  speedMph: number | null; odometerMi: number | null; soc: number | null; sohPct: number | null;
+  cellMinV: number | null; cellMaxV: number | null; packV: number | null; packA: number | null;
+  chargeKw: number | null; chargeLimitKw: number | null;
 };
 
 type NetworkStatus = {
@@ -486,14 +497,14 @@ order above, and switches with `nmcli connection up`. Data use is read from
   corners, with red lights off the freeway; the test panel (More › Test panel, `ui/src/sim/`) takes the wheel
   through `GET/POST /api/sim` (`SimControl`: mode auto|manual, gear
   park|reverse|drive, ignition, targetMph, loop, cabinF, auxV, lowTire,
-  switches), `POST /api/sim/jump {leg}`, `/api/sim/tow {seconds}`,
+  switches, obd off|full|basic|silent), `POST /api/sim/jump {leg}`, `/api/sim/tow {seconds}`,
   `/api/sim/bump`, `/api/sim/cameras` (back to the five desk cameras),
   `POST /api/sim/charge {kind: home|fast, target}`, `/api/sim/unplug` and
   `/api/sim/soc {value}`. Every answer adds `soc` and `rangeMi`. While plugged in
   the brain anchors the charge level every 2 points (never a last step under 2),
   so ChargeService logs one growing session; a home charge sets the CAN
   charging hook for the on-peak warning. Putting it in gear unplugs it.
-  The panel still only produces truck-box topics and GPS fixes, so the real
+  The panel only produces truck-box topics, GPS fixes and (`obd` on) CAN frames, so the real
   code path runs. Every `/api/sim*` route is 404 unless `SIM=1`.
 - **Globe feed:** `GET /globe/aircraft.json` is the truck as one ground
   vehicle in dump1090's `aircraft.json` form (`hex` f1a7e0 from ICAO's reserved
@@ -502,6 +513,27 @@ order above, and switches with `nmcli connection up`. Data use is read from
   ADS-B layer reads it (`LOCAL_RECEIVER_FEEDS=1090=http://<brain>/globe/aircraft.json`).
   Outside `/api` and without a login, because God's Eye sends none: on under
   `SIM=1`/`DEMO=1`, 404 on a real truck unless `GLOBE_FEED=1`.
+
+## OBD reader
+
+`brain/src/obd/`: reads the truck's own values over the OBD port with SAE
+J1979-3 (ZEVonUDS) requests. **Simulator only so far**: there is no real CAN
+port in the code, so a real truck is never sent anything and `State.obd` is null.
+
+- **Reads only.** `readOnlyPort` (can.ts) refuses every frame except a
+  `22 F4xx` read and the flow-control frame a long answer needs. The reader
+  only ever holds the guarded port. No route or setting takes a raw frame.
+- **When:** every 2 s while the ignition is on or the truck is plugged in, plus
+  10 s after. Never while parked and off, to spare the 12V battery.
+- **Unknown is null.** Three misses make a value null and list it in `missing`;
+  it is asked for again about once a minute.
+- **Charge level:** a reading sets `soc` with `socSource: 'can'`. A rise of 2
+  points while parked logs a charge, and later readings extend it. With no
+  reading for 30 s while asking, `socSource` goes back to `'estimate'`.
+- `State.speedMph` stays GPS; the truck's own speed is in `obd.speedMph`.
+- **Not verified:** the identifiers come from public lists, not SAE's paid
+  document, and no Slate has been read. 29-bit ids and Ethernet (UDSonIP), both
+  possible on a real truck, are not handled.
 
 ## Track A: Drive
 

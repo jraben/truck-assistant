@@ -44,7 +44,7 @@ export class ChargeService {
    */
   onSocAnchor(c: SocChange, ctx: ChargeContext): ChargeSession | null {
     if (c.source !== 'manual' && c.source !== 'can') return null;
-    if (c.prev === null || c.next - c.prev < MIN_RISE || !ctx.parked) return null;
+    if (c.prev === null || c.next <= c.prev || !ctx.parked) return null;
     const now = new Date(c.at);
     const home = isHome(ctx.settings, ctx.gps);
 
@@ -53,13 +53,15 @@ export class ChargeService {
     const samePlace = !!last && (last.lat === null || last.lon === null || !ctx.gps
       ? last.lat === null && !ctx.gps
       : metersBetween({ lat: last.lat, lon: last.lon }, ctx.gps) <= HOME_RADIUS_M);
-    if (last && last.source === 'detected' && now.getTime() - lastEnd < EXTEND_MS && samePlace && last.endSoc !== null && Math.abs(last.endSoc - c.prev) < MIN_RISE) {
+    // The truck's own readings (CAN) extend it in small steps; a hand-set level still needs MIN_RISE.
+    if (last && (c.source === 'can' || c.next - c.prev >= MIN_RISE) && last.source === 'detected' && now.getTime() - lastEnd < EXTEND_MS && samePlace && last.endSoc !== null && Math.abs(last.endSoc - c.prev) < MIN_RISE) {
       const patch: SessionInput = { endSoc: c.next, endedAt: now.toISOString() };
       if (last.place === 'home') Object.assign(patch, this.homePrice(last.startSoc, c.next, new Date(last.startedAt), ctx));
       const s = this.store.update(last.id, patch);
       this.changed();
       return s;
     }
+    if (c.next - c.prev < MIN_RISE) return null; // too small to open a session
 
     const prevAt = c.prevAt ? Date.parse(c.prevAt) : NaN;
     const startedAt = new Date(Number.isFinite(prevAt) && now.getTime() - prevAt < MAX_LOOKBACK_MS ? prevAt : now.getTime());

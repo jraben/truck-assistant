@@ -26,7 +26,7 @@ export function registerSim(app: FastifyInstance, brain: Brain, remote: RemoteSe
   app.post('/api/sim', async (req, reply) => {
     const sim = brain.simTruck;
     if (!sim) return off(reply);
-    try { return withSoc(sim.control((req.body ?? {}) as Partial<SimControl>)); } catch (e) { return fail(reply, e); }
+    try { const s = sim.control((req.body ?? {}) as Partial<SimControl>); brain.syncSimObd(); return withSoc(s); } catch (e) { return fail(reply, e); }
   });
 
   app.post<{ Body: { leg?: number } }>('/api/sim/jump', async (req, reply) => {
@@ -59,7 +59,7 @@ export function registerSim(app: FastifyInstance, brain: Brain, remote: RemoteSe
     if (!sim) return off(reply);
     const v = Number(req.body?.value);
     if (!Number.isFinite(v) || v < 0 || v > 100) return reply.code(400).send({ error: 'value: 0 to 100' });
-    brain.setManualSoc(v);
+    brain.setSimSoc(v);
     return withSoc(sim.status());
   });
 
