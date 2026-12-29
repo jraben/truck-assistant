@@ -924,6 +924,17 @@ body.portal:has(.app), body.truckpage:has(.app) { overflow: hidden; }
   .app.docked .rail.dockrail .rl { width: 52px; font-size: 10px; }
   .app.docked .rail.dockrail .slot > a, .app.docked .rail.dockrail .slot > button { width: 44px !important; height: 44px !important; min-width: 0 !important; flex: none !important; }
 }
+/* Tablet and wider: every tile in view, none cut off at either end (Jeff, 2026-12-29). The tiles share
+   the rail's width and shrink a little rather than scroll; each name stays inside its own tile's column. */
+@media (min-width: 901px) {
+  .rail.dockrail { overflow: visible; justify-content: center; gap: 2px; }
+  .rail.dockrail > .slot:first-child, .rail.dockrail > .slot:last-child { margin-left: 0; margin-right: 0; }
+  .rail.dockrail .slot { flex: 0 1 60px; width: auto; min-width: 0; container-type: inline-size; }
+  .rail.dockrail .slot > a, .rail.dockrail .slot > button { width: min(44px, 100cqi); height: auto; aspect-ratio: 1; }
+  .rail.dockrail .slot > a svg, .rail.dockrail .slot > button svg { width: min(24px, 55cqi); height: min(24px, 55cqi); }
+  .rail.dockrail .rl { width: calc(100cqi - 2px); font-size: clamp(10px, 25cqi, 11px); line-height: 1.05;
+    white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+}
 
 /* The dock's battery is the tablet's own; the truck's pack is on the Drive screen. Say which. */
 .dock .pill.health .hbatt::before { content: 'Tablet'; font-size: 11px; font-weight: 500; color: var(--dim); margin-right: 4px; }
