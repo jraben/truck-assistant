@@ -37,12 +37,12 @@ import { dayRanges } from './import/phone.ts';
 import { trackerPoints, type TrackerPoint } from './ha/client.ts';
 import { registerMapsRoutes } from './maps/routes.ts';
 import { clientIp } from './clientIp.ts';
+import { PHONE_TRIP_SCORE, TripScores } from './tripScores.ts';
 import { registerVehiclePhoto } from './drive/photo.ts';
 import { registerDriverPhotos } from './drive/driverPhoto.ts';
 import { mountOps } from './ops/routes.ts';
 import { registerGoalRoutes } from './goal/routes.ts';
 import { FamilyCars } from './cars/familyCars.ts';
-import { scoreDrive } from './drive/score.ts';
 import { tripsCsv } from './tripsCsv.ts';
 
 const optStr = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -61,6 +61,7 @@ export function dayBounds(day: string): [string, string] | null {
 export const CHARGER_MESSAGE_HEADER = 'x-slate-message';
 
 export async function buildServer(brain: Brain): Promise<FastifyInstance> {
+  const scores = new TripScores((id) => brain.trips.samples(id));
   const app = Fastify({ logger: false, bodyLimit: 256 * 1024 });
   // Track D first: its login gate (an onRequest hook) has to cover every route below.
   await mountOps(app, brain);
@@ -306,10 +307,15 @@ export async function buildServer(brain: Brain): Promise<FastifyInstance> {
     const from = Number.isFinite(days) && days > 0 ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
     const trips = brain.trips.between(from, null, { driver: optStr(req.query.driver), real: req.query.real === '1' }).filter((t) => t.endedAt);
     const names = new Map(st.drivers.map((d) => [d.id, d.name]));
-    const csv = tripsCsv(trips, {
-      charges: brain.charges.store.list(null, null, null), settings: st,
-      score: (t) => (t.source === 'truck' ? scoreDrive(brain.trips.samples(t.id), { miles: t.miles, towing: t.towing }) : { score: null, why: 'Phone trip', hardStarts: 0, hardBrakes: 0, gentlePct: null, regenKwh: null, tips: [] }),
-      driverName: (id) => (id ? names.get(id) ?? id : null),
+    // Scores are remembered per trip and worked out a few at a time, so the brain keeps answering while
+    // a long history is scored; a second tap while this sheet is building shares its result (tripScores.ts).
+    const csv = await scores.once(`csv|${req.query.driver ?? ''}|${req.query.days ?? ''}|${req.query.real ?? ''}`, async () => {
+      const byTrip = await scores.many(trips);
+      return tripsCsv(trips, {
+        charges: brain.charges.store.list(null, null, null), settings: st,
+        score: (t) => byTrip.get(t.id) ?? PHONE_TRIP_SCORE,
+        driverName: (id) => (id ? names.get(id) ?? id : null),
+      });
     });
     return reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', 'attachment; filename="truck-drives.csv"').send(csv);
   });
@@ -317,7 +323,7 @@ export async function buildServer(brain: Brain): Promise<FastifyInstance> {
     const t = brain.trips.get(Number(req.params.id));
     if (!t) return reply.code(404).send({ error: 'no such trip' });
     // The drive score and coaching tips (drive/score.ts); phone trips have no speed samples to score.
-    const score = t.source === 'truck' && t.endedAt ? scoreDrive(brain.trips.samples(t.id), { miles: t.miles, towing: t.towing }) : null;
+    const score = t.source === 'truck' && t.endedAt ? scores.get(t) : null;
     return { ...t, points: brain.trips.points(t.id), score };
   });
   // The trip's energy for review after the drive: measured pack power where the truck box sent it, the physics model elsewhere.

@@ -37,10 +37,20 @@ export function perKwhAt(startedAt: string, charges: ChargeSession[], s: Pick<Se
 
 export function tripsCsv(trips: Trip[], o: { charges: ChargeSession[]; settings: Pick<Settings, 'packKwh' | 'homeRate'>; score: (t: Trip) => DriveScore; driverName: (id: string | null) => string | null; tz?: string }): string {
   const lines = [TRIP_CSV_HEADER.join(',')];
+  // The priced charges by end time, once, so each trip finds the last one before it by binary search
+  // instead of walking every charge (perKwhAt still picks; it just gets that one charge).
+  const priced = o.charges.filter((c) => c.endedAt && c.cost !== null && c.kwh !== null)
+    .map((c) => ({ c, end: Date.parse(c.endedAt!) })).sort((a, b) => a.end - b.end);
+  const lastBefore = (iso: string): ChargeSession[] => {
+    const t0 = Date.parse(iso);
+    let lo = 0, hi = priced.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (priced[mid].end <= t0) lo = mid + 1; else hi = mid; }
+    return lo > 0 ? [priced[lo - 1].c] : [];
+  };
   const local = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-US', { timeZone: o.tz, hour12: false }) : null);
   for (const t of trips) {
     const kwh = tripKwh(t);
-    const per = perKwhAt(t.startedAt, o.charges, o.settings);
+    const per = perKwhAt(t.startedAt, lastBefore(t.startedAt), o.settings);
     const cost = kwh !== null && per !== null ? Math.round(kwh * per * 100) / 100 : null;
     const sc = o.score(t);
     lines.push([
