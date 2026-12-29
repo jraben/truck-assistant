@@ -4,7 +4,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 
 const procs = [
-  ['brain', ['run', 'dev', '-w', 'brain'], { SIM: process.env.SIM ?? '1' }],
+  ['brain', ['run', 'dev', '-w', 'brain'], { SIM: process.env.SIM ?? '1', SIM_AUTO: process.env.SIM_AUTO ?? '1' }],
   ['ui', ['run', 'dev', '-w', 'ui'], {}],
 ].map(([name, args, env]) => {
   // One command string through the shell: works for npm.cmd on Windows and npm on Linux.

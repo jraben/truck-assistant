@@ -175,3 +175,21 @@ describe('the loop on real roads', () => {
     expect(sim.status().leg).not.toBe(1); // arrived downtown and moved on
   });
 });
+
+describe('simulated truck that does not drive itself (SIM_AUTO off)', () => {
+  it('starts parked in manual and is still parked after the loop would have left', () => {
+    vi.useFakeTimers();
+    const fixes: GpsFix[] = [];
+    const sim = new SimTruck(() => {}, (f) => fixes.push(f), 1, { auto: false });
+    sim.start();
+    vi.advanceTimersByTime(600_000); // 10 min: the auto loop backs out after 200 s parked
+    expect(sim.status()).toMatchObject({ mode: 'manual', gear: 'park' });
+    expect(Math.max(...fixes.map((f) => f.speedMph ?? 0))).toBe(0);
+    expect(metersBetween(fixes[0], fixes.at(-1)!)).toBeLessThan(1);
+    sim.stop(); vi.useRealTimers();
+  });
+  it('the Test panel can still turn the loop on', () => {
+    const sim = new SimTruck(() => {}, () => {}, 1, { auto: false });
+    expect(sim.control({ mode: 'auto' }).mode).toBe('auto');
+  });
+});

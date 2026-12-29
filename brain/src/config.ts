@@ -31,6 +31,10 @@ export const config = {
    *  default, so a simulated truck's "cabin hot" / "moved" alerts don't reach Jeff. */
   simAlerts: !demo && flag(process.env.SIM_ALERTS),
   simSpeedup: Math.max(1, Number(process.env.SIM_SPEEDUP ?? 1) || 1),
+  /** SIM only: the simulated truck drives its loop around Phoenix by itself (SIM_AUTO=1). Off by default:
+   *  it starts parked and stays put until the Test panel drives it (Jeff, 2026-12-29: "test keeps driving it").
+   *  DEMO always drives. */
+  simAuto: demo || flag(process.env.SIM_AUTO),
   /** OSRM server for road-trip routes (default: OSRM's public demo server, light use only). */
   routerUrl: process.env.ROUTER_URL || undefined,
   /** /globe/aircraft.json, the truck for a God's Eye View globe (src/globe.ts). On
