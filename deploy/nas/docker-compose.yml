@@ -27,6 +27,8 @@ services:
       # No truck here: SIM=1 drives a simulated truck so the screens have data.
       # Set SIM=0 to run with only real connections (HA, WOPR, phone history).
       SIM: ${SLATE_SIM:-1}
+      # The simulated truck stays parked until the Test panel drives it. SLATE_SIM_AUTO=1: it drives its loop by itself.
+      SIM_AUTO: ${SLATE_SIM_AUTO:-0}
       # SIM alerts are logged, not pushed to the phone. SLATE_SIM_ALERTS=1 sends them.
       SIM_ALERTS: ${SLATE_SIM_ALERTS:-0}
       TZ: America/Phoenix

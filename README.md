@@ -41,7 +41,8 @@ Step by step, with pictures, for a first-time installer:
   ```
 
   Env (plumbing only; API keys go on the settings page): `PORT` (8080),
-  `DATA_DIR` (./data: settings.json + cockpit.db), `SIM=1`, `SIM_SPEEDUP`,
+  `DATA_DIR` (./data: settings.json + cockpit.db), `SIM=1`, `SIM_AUTO=1` (the simulated truck drives its loop by
+  itself; otherwise it stays parked until the Test panel drives it; `npm run dev` turns it on), `SIM_SPEEDUP`,
   `GLOBE_FEED=1`/`GLOBE_CALLSIGN` (the truck on a God's Eye View globe, below),
   `TRACCAR_URL`/`TRACCAR_ID` (the truck on a Traccar map, beside other
   vehicles' trackers: OsmAnd reports every 30 s driving, 10 min parked, with

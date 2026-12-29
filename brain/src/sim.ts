@@ -144,8 +144,10 @@ export class SimTruck {
   /** DEMO=1: a lived-in truck: the bed fridge running and all four tires where they should be. */
   private demo: boolean;
 
-  constructor(emit: (sub: string, payload: string) => void, onFix: (f: GpsFix) => void, speedup = 1, opts: { demo?: boolean } = {}) {
+  /** `auto: false` starts parked in manual: nothing moves until the test panel drives it or turns the loop on. */
+  constructor(emit: (sub: string, payload: string) => void, onFix: (f: GpsFix) => void, speedup = 1, opts: { demo?: boolean; auto?: boolean } = {}) {
     this.emit = emit; this.onFix = onFix; this.speedup = speedup; this.demo = !!opts.demo;
+    if (opts.auto === false) this.ctl.mode = 'manual';
   }
 
   start() {

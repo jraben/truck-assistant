@@ -284,11 +284,11 @@ export class Brain extends EventEmitter {
     this.mqtt?.start((topic, payload) => this.onMqtt(topic, payload), () => this.onMqttUp());
     this.mqtt?.setSubscriptions(this.subscriptions(st));
     if (config.sim) {
-      console.log(`[sim] simulated truck around Phoenix${config.simSpeedup > 1 ? ` at ${config.simSpeedup}x` : ''}`);
+      console.log(`[sim] simulated truck around Phoenix${config.simSpeedup > 1 ? ` at ${config.simSpeedup}x` : ''}${config.simAuto ? ', driving its loop (SIM_AUTO=1)' : ', parked until the Test panel drives it'}`);
       // DEMO: the charge level reads like the truck's own (CAN), not a number typed in.
       if (config.demo) this.soc.setCan(this.soc.value ?? 74);
       else if (this.soc.value === null) this.soc.setManual(78);
-      this.sim = new SimTruck((sub, p) => this.onTruckbox(sub, p), (f) => { if (!this.simGpsFromDevice) this.onFix(f); }, config.simSpeedup, { demo: config.demo });
+      this.sim = new SimTruck((sub, p) => this.onTruckbox(sub, p), (f) => { if (!this.simGpsFromDevice) this.onFix(f); }, config.simSpeedup, { demo: config.demo, auto: config.simAuto });
       this.sim.start();
     } else {
       this.gpsd = new GpsdClient(config.gpsdHost, config.gpsdPort, (f) => { if (f.fix) this.puckFixAt = Date.now(); this.onFix(f); });
