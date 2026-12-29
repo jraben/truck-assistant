@@ -4,7 +4,7 @@ import type { ChargeSession, Settings } from '../types.ts';
 import type { SocChange } from '../soc.ts';
 import type { Station } from '../chargers/score.ts';
 import { ChargeInputError, ChargeStore, type NewSession, type SessionInput } from './store.ts';
-import { kwhFromSoc, priceHomeSession } from './pricing.ts';
+import { chargeEfficiency, kwhFromSoc, priceHomeSession } from './pricing.ts';
 import { periodKey } from './summary.ts';
 
 export const HOME_RADIUS_M = 150;
@@ -82,7 +82,7 @@ export class ChargeService {
   }
 
   private homePrice(startSoc: number | null, endSoc: number | null, startedAt: Date, ctx: ChargeContext): Pick<ChargeSession, 'kwh' | 'cost' | 'costSource'> {
-    const kwh = ctx.homeChargerKwh ?? kwhFromSoc(startSoc, endSoc, ctx.settings.packKwh);
+    const kwh = ctx.homeChargerKwh ?? kwhFromSoc(startSoc, endSoc, ctx.settings.packKwh, chargeEfficiency('home', ctx.settings.homeRate));
     const cost = priceHomeSession(kwh, startedAt, ctx.settings.homeRate);
     return { kwh, cost, costSource: cost === null ? null : 'home-rate' };
   }
@@ -94,7 +94,7 @@ export class ChargeService {
     let cost = input.cost ?? null;
     let costSource = input.costSource ?? (cost === null ? null : cost === 0 ? 'free' : 'receipt');
     let kwh = input.kwh ?? null;
-    if (place === 'home' && kwh === null) kwh = kwhFromSoc(input.startSoc ?? null, input.endSoc ?? null, settings.packKwh);
+    if (place === 'home' && kwh === null) kwh = kwhFromSoc(input.startSoc ?? null, input.endSoc ?? null, settings.packKwh, chargeEfficiency('home', settings.homeRate));
     if (place === 'home' && cost === null && costSource !== 'free') {
       cost = priceHomeSession(kwh, new Date(startedAt), settings.homeRate);
       costSource = cost === null ? null : 'home-rate';

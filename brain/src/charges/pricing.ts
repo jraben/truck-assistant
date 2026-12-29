@@ -41,6 +41,15 @@ export function priceHomeSession(kwh: number | null, startedAt: Date, rate: Sett
   return round2(kwh * r.perKwh + (rate.fixedPerSession || 0));
 }
 
+export const DEFAULT_HOME_LOSS_PCT = Math.round((1 - CHARGE_EFFICIENCY) * 100);
+export const DEFAULT_DC_LOSS_PCT = 6;
+
+/** Share of the kWh drawn that reaches the pack, for a session at this kind of place (Settings > Home electricity). Pure. */
+export function chargeEfficiency(place: 'home' | 'public' | 'other', rate: Pick<Settings['homeRate'], 'homeLossPct' | 'dcLossPct'> | null | undefined): number {
+  const pct = place === 'public' ? rate?.dcLossPct ?? DEFAULT_DC_LOSS_PCT : rate?.homeLossPct ?? DEFAULT_HOME_LOSS_PCT;
+  return 1 - Math.min(30, Math.max(0, pct)) / 100;
+}
+
 /** kWh from the wall for a SoC rise: pack share / charging efficiency. */
 export function kwhFromSoc(startSoc: number | null, endSoc: number | null, packKwh: number, eff = CHARGE_EFFICIENCY): number | null {
   if (startSoc === null || endSoc === null || endSoc <= startSoc || !(packKwh > 0)) return null;

@@ -929,3 +929,13 @@ body.portal:has(.app), body.truckpage:has(.app) { overflow: hidden; }
 .dock .pill.health .hbatt::before { content: 'Tablet'; font-size: 11px; font-weight: 500; color: var(--dim); margin-right: 4px; }
 /* Freeze/heat alerts already have the banner across the top; don't repeat them in the dock's weather. */
 .dock .wxstrip .tag.bad { display: none; }
+
+/* Drive score on a trip (Past trips): the number, a word, the counts and up to three tips. */
+.dscore { display: flex; gap: var(--s15); align-items: flex-start; padding: var(--s1) 0; }
+.dscore.none { font-size: var(--fs-body-sm); }
+.dscore-n { flex: none; display: grid; justify-items: center; min-width: 72px; padding: var(--s1); border-radius: var(--radius); background: var(--panel-2); }
+.dscore-n b { font-size: 34px; line-height: 1; font-weight: 600; }
+.dscore-n span { font-size: var(--fs-caption); color: var(--dim); margin-top: 2px; }
+.dscore-n.ok b { color: var(--ok); } .dscore-n.warn b { color: var(--warn); } .dscore-n.bad b { color: var(--bad); }
+.dscore-body { min-width: 0; display: grid; gap: var(--s05); }
+.dscore-tips { margin: 0; padding-left: 1.1em; font-size: var(--fs-body-sm); line-height: 1.35; }

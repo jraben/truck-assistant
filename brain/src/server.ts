@@ -42,6 +42,8 @@ import { registerDriverPhotos } from './drive/driverPhoto.ts';
 import { mountOps } from './ops/routes.ts';
 import { registerGoalRoutes } from './goal/routes.ts';
 import { FamilyCars } from './cars/familyCars.ts';
+import { scoreDrive } from './drive/score.ts';
+import { tripsCsv } from './tripsCsv.ts';
 
 const optStr = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const srcOf = (v: unknown) => (v === 'phone' || v === 'truck' ? v : null);
@@ -297,10 +299,26 @@ export async function buildServer(brain: Brain): Promise<FastifyInstance> {
       return { driver: driver.id, ...storeTimeline(brain.trips, brain.db, driver.id, drives) };
     } catch (e) { if (e instanceof TimelineError) return reply.code(400).send({ error: e.message }); throw e; }
   });
+  // Every drive as a spreadsheet: miles, kWh, cost (charging loss included), drive score. ?driver= &days= (default all) &real=1
+  app.get<{ Querystring: { driver?: string; days?: string; real?: string } }>('/api/trips.csv', async (req, reply) => {
+    const st = brain.settings.get();
+    const days = Number(req.query.days);
+    const from = Number.isFinite(days) && days > 0 ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
+    const trips = brain.trips.between(from, null, { driver: optStr(req.query.driver), real: req.query.real === '1' }).filter((t) => t.endedAt);
+    const names = new Map(st.drivers.map((d) => [d.id, d.name]));
+    const csv = tripsCsv(trips, {
+      charges: brain.charges.store.list(null, null, null), settings: st,
+      score: (t) => (t.source === 'truck' ? scoreDrive(brain.trips.samples(t.id), { miles: t.miles, towing: t.towing }) : { score: null, why: 'Phone trip', hardStarts: 0, hardBrakes: 0, gentlePct: null, regenKwh: null, tips: [] }),
+      driverName: (id) => (id ? names.get(id) ?? id : null),
+    });
+    return reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', 'attachment; filename="truck-drives.csv"').send(csv);
+  });
   app.get<{ Params: { id: string } }>('/api/trips/:id', async (req, reply) => {
     const t = brain.trips.get(Number(req.params.id));
     if (!t) return reply.code(404).send({ error: 'no such trip' });
-    return { ...t, points: brain.trips.points(t.id) };
+    // The drive score and coaching tips (drive/score.ts); phone trips have no speed samples to score.
+    const score = t.source === 'truck' && t.endedAt ? scoreDrive(brain.trips.samples(t.id), { miles: t.miles, towing: t.towing }) : null;
+    return { ...t, points: brain.trips.points(t.id), score };
   });
   // The trip's energy for review after the drive: measured pack power where the truck box sent it, the physics model elsewhere.
   app.get<{ Params: { id: string } }>('/api/trips/:id/energy', async (req, reply) => {
