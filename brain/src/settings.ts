@@ -459,6 +459,11 @@ export function validate(s: Settings): Settings {
   if (!isObj(r)) throw new SettingsError('homeRate must be an object');
   if (r.flatPerKwh !== null) num(r.flatPerKwh, 'homeRate.flatPerKwh', 0, 5);
   num(r.fixedPerSession, 'homeRate.fixedPerSession', 0, 100);
+  // Blank (null) means the default (charges/pricing.ts).
+  for (const k of ['homeLossPct', 'dcLossPct'] as const) {
+    if (r[k] === null || r[k] === undefined) delete r[k];
+    else num(r[k], `homeRate.${k}`, 0, 30);
+  }
   if (!Array.isArray(r.tou)) throw new SettingsError('homeRate.tou must be a list');
   r.tou.forEach((t, i) => {
     if (!isObj(t) || typeof t.name !== 'string') throw new SettingsError(`homeRate.tou[${i}].name must be text`);

@@ -316,7 +316,11 @@ export function SettingsApp({ embedded = false }: { embedded?: boolean } = {}) {
             <label class="f"><span>Fixed $ per session</span><input type="number" step="0.01" value={draft.homeRate.fixedPerSession} onInput={(e) => setRate('fixedPerSession', num((e.target as HTMLInputElement).value))} /></label>
             <label class="f"><span>Demand charge $/kW</span><input type="number" step="0.00001" min="0" value={draft.homeRate.demandPerKw ?? ''} placeholder="none" onInput={(e) => { const v = (e.target as HTMLInputElement).value; setRate('demandPerKw', v === '' ? null : Number(v)); }} /></label>
           </div>
-          <p class="help">Demand charge: your plan's on-peak demand charge, $/kW.</p>
+          <div class="fields">
+            <label class="f"><span>Home charging loss %</span><input type="number" step="1" min="0" max="30" value={draft.homeRate.homeLossPct ?? ''} placeholder="10" onInput={(e) => { const v = (e.target as HTMLInputElement).value; setRate('homeLossPct', v === '' ? null : Number(v)); }} /></label>
+            <label class="f"><span>Fast charging loss %</span><input type="number" step="1" min="0" max="30" value={draft.homeRate.dcLossPct ?? ''} placeholder="6" onInput={(e) => { const v = (e.target as HTMLInputElement).value; setRate('dcLossPct', v === '' ? null : Number(v)); }} /></label>
+          </div>
+          <p class="help">Demand charge: your plan's on-peak demand charge, $/kW. Charging loss: the share of what you pay for that never reaches the pack (heat in the charger and cables). It goes into cost per mile and the drives spreadsheet. Blank uses 10% at home and 6% at fast chargers.</p>
           <div style="overflow-x:auto">
             <table class="tou">
               <tbody>

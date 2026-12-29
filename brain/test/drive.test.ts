@@ -105,7 +105,7 @@ describe('since last charge', () => {
     expect(r.kwh).toBe(10);
     expect(r.kwhSource).toBe('soc');
     expect(r.miPerKwh).toBe(4);
-    expect(r.costPerMile).toBeCloseTo((16 / 40) * 10 / 40, 3); // $0.40/kWh x 10 kWh / 40 mi
+    expect(r.costPerMile).toBeCloseTo((16 / 35) * 10 / 40, 3); // $16 for the 35 kWh the pack got (20->90% of 50; charging loss counts) x 10 kWh / 40 mi
   });
   it('falls back to miles / per-mode efficiency for an estimated or implausible SoC', () => {
     for (const now of [{ soc: 70, socReal: false }, { soc: 5, socReal: true }]) {

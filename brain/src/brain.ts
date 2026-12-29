@@ -805,6 +805,7 @@ export class Brain extends EventEmitter {
       const from = this.openStop?.id ?? (this.lastClosedStop && now - this.lastClosedStop.at < SUGGEST_WINDOW_MS ? this.lastClosedStop.id : null);
       const t = this.trips.start(new Date(now), this.soc.value, pos, this.driverId, from);
       this.s.trip = { id: t.id, startedAt: t.startedAt, miles: 0 };
+      if (kvGet<{ activeTrailer?: string | null }>(this.db, 'modes')?.activeTrailer) this.trips.setTowing(t.id, true);
       this.net.tripStarted();
       if (pos && this.lastFix) this.trips.addPoint(t.id, { t: new Date(now), lat: pos.lat, lon: pos.lon, speedMph: this.s.speedMph, headingDeg: this.s.gps?.headingDeg ?? null });
       console.log(`[trips] #${t.id} started (${ev.reason}), driver ${this.driverId}`);

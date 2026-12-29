@@ -7,7 +7,28 @@ import { DrivingLock, ModeSplit } from '../drive/Lock.tsx';
 import { logsStore } from '../lib/panels.ts';
 import { WeekSim } from './WeekSim.tsx';
 
-type Detail = Trip & { points: TripPoint[] };
+/** The drive score and tips (brain/src/drive/score.ts); null for phone trips and trips still going. */
+type Score = { score: number | null; why: string | null; hardStarts: number; hardBrakes: number; gentlePct: number | null; regenKwh: number | null; tips: string[] };
+type Detail = Trip & { points: TripPoint[]; score?: Score | null };
+
+/** The score as a word too: 50 is a good everyday drive, 100 the smoothest possible. */
+const scoreWord = (n: number) => (n >= 90 ? 'Excellent' : n >= 70 ? 'Very good' : n >= 50 ? 'Good' : n >= 30 ? 'Fair' : 'Rough');
+
+function DriveScoreCard({ sc }: { sc: Score }) {
+  if (sc.score === null) return <div class="dscore none dimtxt">{sc.why ?? 'Not scored'}</div>;
+  const tone = sc.score >= 50 ? 'ok' : sc.score >= 30 ? 'warn' : 'bad';
+  return (
+    <div class="dscore">
+      <div class={`dscore-n ${tone}`} aria-label={`Drive score ${sc.score} of 100, ${scoreWord(sc.score)}`}><b class="num">{sc.score}</b><span>{scoreWord(sc.score)}</span></div>
+      <div class="dscore-body">
+        <div class="dimtxt num" style="font-size:var(--fs-caption)">
+          {sc.hardBrakes} hard {sc.hardBrakes === 1 ? 'stop' : 'stops'} · {sc.hardStarts} quick {sc.hardStarts === 1 ? 'start' : 'starts'}{sc.gentlePct !== null && ` · ${Math.round(sc.gentlePct)}% smooth`}{sc.regenKwh !== null && ` · ${sc.regenKwh.toFixed(2)} kWh back from regen`}
+        </div>
+        <ul class="dscore-tips">{sc.tips.map((x) => <li>{x}</li>)}</ul>
+      </div>
+    </div>
+  );
+}
 type Tab = 'day' | 'trips' | 'places';
 
 const stopName = (n: string | null | undefined) => n ?? 'Unnamed stop';
@@ -82,6 +103,8 @@ export function Trips({ s }: WP) {
           <button type="button" class="tag dim" onClick={() => logsStore.set('mileage')}>MILEAGE</button>
           <button type="button" class="tag dim" onClick={() => logsStore.set('maintenance')}>MAINTENANCE</button>
           <button type="button" class="tag dim" title="Simulate a week of your phone's history in the Slate" onClick={() => setWeekSim(true)}>WEEK</button>
+          {/* Every drive as a spreadsheet: miles, kWh, cost, drive score (the shown driver's, or everyone's). */}
+          <a class="tag dim" style="text-decoration:none" href={`/api/trips.csv${driver ? `?driver=${encodeURIComponent(driver)}` : ''}`} download title="Download every drive as a spreadsheet (CSV)">SPREADSHEET</a>
         </div>}>
         <div class="row wrap" style="gap:var(--s1)" role="group" aria-label="Whose trips">
           <button type="button" class={`btn sm ${driver === '' ? 'primary' : ''}`} onClick={() => setDriver('')}>Everyone</button>
@@ -142,6 +165,7 @@ export function Trips({ s }: WP) {
         ? <PhoneTag />
         : <span class="dimtxt num" style="font-size:var(--fs-caption)">SoC <V v={detail.startSoc?.toFixed(0)} why="Charge level unknown at start" />% → <V v={detail.endSoc?.toFixed(0)} why={detail.endedAt ? 'Charge level unknown at end' : 'Trip in progress'} />%</span>)}>
         {detail && <ModeSplit t={detail} kwh />}
+        {detail?.score && <DriveScoreCard sc={detail.score} />}
         {detail ? <RoutePlot pts={detail.points} /> : <div class="dimtxt">Pick a trip.</div>}
         {detail && detail.points.length > 1 && (
           <div class="row wrap" style="gap:var(--s1)">

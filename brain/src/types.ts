@@ -154,6 +154,9 @@ export type Settings = {
     fixedPerSession: number;
     /** The plan's on-peak demand charge, $/kW (billed on the single highest on-peak hour of the month); null = none / unknown. */
     demandPerKw?: number | null;
+    /** Charging loss, % of the kWh drawn that never reaches the pack: home (Level 2) and public fast (DC). Defaults 10 and 6. */
+    homeLossPct?: number | null;
+    dcLossPct?: number | null;
   };
   /** Where "home" is (within 150 m = a home charge session). */
   homeLocation: { lat: number; lon: number } | null;
@@ -285,6 +288,7 @@ export type Trip = {
   cityMiles: number | null; highwayMiles: number | null;   // Track A: null before the split was recorded
   cityKwh: number | null; highwayKwh: number | null;
   simulated: boolean;               // recorded by a brain running SIM=1 (never counts toward the payoff goal)
+  towing?: boolean;                 // a trailer was active (trailer mode) when it started: not given a drive score
 };
 
 export type StopRef = { stopId: number; name: string | null };

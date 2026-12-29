@@ -18,6 +18,7 @@ type Row = {
   city_miles?: number | null; highway_miles?: number | null; city_kwh?: number | null; highway_kwh?: number | null;
   from_name?: string | null; to_name?: string | null;
   simulated?: number | null;
+  towing?: number | null;
 };
 
 const SELECT = 'SELECT t.*, a.name AS from_name, b.name AS to_name FROM trips t LEFT JOIN stops a ON a.id = t.start_stop_id LEFT JOIN stops b ON b.id = t.end_stop_id';
@@ -43,6 +44,7 @@ function toTrip(r: Row): Trip {
     highwayMiles: r.highway_miles == null ? null : Math.round(r.highway_miles * 100) / 100,
     cityKwh: r.city_kwh ?? null, highwayKwh: r.highway_kwh ?? null,
     simulated: !!r.simulated,
+    towing: !!r.towing,
   };
 }
 
@@ -213,6 +215,9 @@ export class TripStore {
     const w = this.where(f, args);
     return (this.db.prepare(`${SELECT} WHERE t.started_at < ? AND (t.ended_at IS NULL OR t.ended_at > ?)${w} ORDER BY t.started_at`).all(...args) as Row[]).map(toTrip);
   }
+
+  /** Trailer mode was on when this trip started (brain.ts): the drive score leaves it out. */
+  setTowing(id: number, on: boolean) { this.db.prepare('UPDATE trips SET towing = ? WHERE id = ?').run(on ? 1 : 0, id); }
 
   setDriver(id: number, driverId: string | null) { this.db.prepare('UPDATE trips SET driver_id = ? WHERE id = ?').run(driverId, id); }
   setStartStop(id: number, stopId: number | null) { this.db.prepare('UPDATE trips SET start_stop_id = ? WHERE id = ?').run(stopId, id); }

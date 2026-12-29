@@ -143,7 +143,7 @@ export class DriveService {
       const c = lastEndedCharge(this.d.charges());
       if (!c) { this.since = null; this.sinceWhy = 'No charge logged yet: it starts counting when a charge session ends'; return; }
       const i = this.inputs();
-      this.since = sinceCharge(c, this.d.tripsSince(c.endedAt!).filter((t) => t.source === 'truck'), { soc: i.soc, socReal: i.socSource === 'can', packKwh: st.packKwh, eff: { city: this.range.eff('city'), highway: this.range.eff('highway') } });
+      this.since = sinceCharge(c, this.d.tripsSince(c.endedAt!).filter((t) => t.source === 'truck'), { soc: i.soc, socReal: i.socSource === 'can', packKwh: st.packKwh, eff: { city: this.range.eff('city'), highway: this.range.eff('highway') }, rate: st.homeRate });
       this.sinceWhy = null;
     } catch (e) { console.error('[drive] since charge', e); }
   }
