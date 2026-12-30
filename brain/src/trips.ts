@@ -3,6 +3,7 @@ import { SAMPLE_EVERY_MS, type EnergySample } from './drive/energy.ts';
 import type { Db } from './db.ts';
 import { metersBetween, simplify, type LatLon } from './geo.ts';
 import type { Trip, TripPoint } from './types.ts';
+import type { DriveScore } from './drive/score.ts';
 
 /** Keep a point when it moved this far, turned this much, or this long passed. */
 export const THIN_M = 25;
@@ -215,6 +216,13 @@ export class TripStore {
     const w = this.where(f, args);
     return (this.db.prepare(`${SELECT} WHERE t.started_at < ? AND (t.ended_at IS NULL OR t.ended_at > ?)${w} ORDER BY t.started_at`).all(...args) as Row[]).map(toTrip);
   }
+
+  /** A finished trip's saved drive score (tripScores.ts), with what it was worked out from. */
+  score(id: number): { key: string; score: DriveScore } | null {
+    const r = this.db.prepare('SELECT score_key, score_json FROM trips WHERE id = ?').get(id) as { score_key: string | null; score_json: string | null } | undefined;
+    return r?.score_key && r.score_json ? { key: r.score_key, score: JSON.parse(r.score_json) as DriveScore } : null;
+  }
+  saveScore(id: number, key: string, score: DriveScore) { this.db.prepare('UPDATE trips SET score_key = ?, score_json = ? WHERE id = ?').run(key, JSON.stringify(score), id); }
 
   /** Trailer mode was on when this trip started (brain.ts): the drive score leaves it out. */
   setTowing(id: number, on: boolean) { this.db.prepare('UPDATE trips SET towing = ? WHERE id = ?').run(on ? 1 : 0, id); }

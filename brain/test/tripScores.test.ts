@@ -78,3 +78,23 @@ describe('tripsCsv pricing', () => {
     expect(cost(rows[0])).toBe(costAfter('2026-12-20T00:00:00Z'));
   });
 });
+
+describe('TripScores store', () => {
+  it('keeps a finished trip\'s score across a restart, and rescoring an edited trip', () => {
+    const saved = new Map<number, { key: string; score: ReturnType<TripScores['get']> }>();
+    const store = { load: (id: number) => saved.get(id) ?? null, save: (id: number, key: string, score: ReturnType<TripScores['get']>) => { saved.set(id, { key, score }); } };
+    let reads = 0;
+    const read = () => { reads++; return samples(200); };
+    new TripScores(read, 100, store).get(trip(1));
+    expect(reads).toBe(1);
+    // A new instance (the brain restarted) uses the stored copy.
+    new TripScores(read, 100, store).get(trip(1));
+    expect(reads).toBe(1);
+    // A trip that changed (merged: longer) is scored again.
+    new TripScores(read, 100, store).get(trip(1, { miles: 9 }));
+    expect(reads).toBe(2);
+    // Open trips are never stored.
+    new TripScores(read, 100, store).get(trip(2, { endedAt: null }));
+    expect(saved.has(2)).toBe(false);
+  });
+});

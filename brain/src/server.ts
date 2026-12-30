@@ -61,7 +61,7 @@ export function dayBounds(day: string): [string, string] | null {
 export const CHARGER_MESSAGE_HEADER = 'x-slate-message';
 
 export async function buildServer(brain: Brain): Promise<FastifyInstance> {
-  const scores = new TripScores((id) => brain.trips.samples(id));
+  const scores = new TripScores((id) => brain.trips.samples(id), 20_000, { load: (id) => brain.trips.score(id), save: (id, k, s) => brain.trips.saveScore(id, k, s) });
   const app = Fastify({ logger: false, bodyLimit: 256 * 1024 });
   // Track D first: its login gate (an onRequest hook) has to cover every route below.
   await mountOps(app, brain);
@@ -300,16 +300,17 @@ export async function buildServer(brain: Brain): Promise<FastifyInstance> {
       return { driver: driver.id, ...storeTimeline(brain.trips, brain.db, driver.id, drives) };
     } catch (e) { if (e instanceof TimelineError) return reply.code(400).send({ error: e.message }); throw e; }
   });
-  // Every drive as a spreadsheet: miles, kWh, cost (charging loss included), drive score. ?driver= &days= (default all) &real=1
-  app.get<{ Querystring: { driver?: string; days?: string; real?: string } }>('/api/trips.csv', async (req, reply) => {
+  // Every drive as a spreadsheet: miles, kWh, cost (charging loss included), drive score. ?driver= &days= (default all)
+  // Simulated (SIM=1) trips are left out unless ?sim=1: on the NAS they were thousands of the sim's drives.
+  app.get<{ Querystring: { driver?: string; days?: string; sim?: string } }>('/api/trips.csv', async (req, reply) => {
     const st = brain.settings.get();
     const days = Number(req.query.days);
     const from = Number.isFinite(days) && days > 0 ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
-    const trips = brain.trips.between(from, null, { driver: optStr(req.query.driver), real: req.query.real === '1' }).filter((t) => t.endedAt);
+    const trips = brain.trips.between(from, null, { driver: optStr(req.query.driver), real: req.query.sim !== '1' }).filter((t) => t.endedAt);
     const names = new Map(st.drivers.map((d) => [d.id, d.name]));
     // Scores are remembered per trip and worked out a few at a time, so the brain keeps answering while
     // a long history is scored; a second tap while this sheet is building shares its result (tripScores.ts).
-    const csv = await scores.once(`csv|${req.query.driver ?? ''}|${req.query.days ?? ''}|${req.query.real ?? ''}`, async () => {
+    const csv = await scores.once(`csv|${req.query.driver ?? ''}|${req.query.days ?? ''}|${req.query.sim ?? ''}`, async () => {
       const byTrip = await scores.many(trips);
       return tripsCsv(trips, {
         charges: brain.charges.store.list(null, null, null), settings: st,
