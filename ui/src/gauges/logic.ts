@@ -17,13 +17,24 @@ export function withGaugesView(layout: Layout): Layout {
   return { ...layout, views };
 }
 
-/** A dial sweeps 240°, from -120° (min) to +120° (max). Clamped; null stays at min. */
+/**
+ * A dial sweeps 240°, from -120° (min) to +120° (max). Clamped; null stays at min.
+ * With `nominal` (the aviation trick from the forum's e-paper build) the normal value
+ * sits at 12 o'clock (0°): min..nominal fills the left half, nominal..max the right,
+ * so a row of needles all pointing up means nothing is off. Ticks go through this too.
+ */
 export const SWEEP = 240;
-export function dialAngle(v: number | null, min: number, max: number): number {
+export function dialAngle(v: number | null, min: number, max: number, nominal?: number): number {
   if (v === null || !Number.isFinite(v) || max <= min) return -SWEEP / 2;
-  const f = Math.min(1, Math.max(0, (v - min) / (max - min)));
-  return -SWEEP / 2 + f * SWEEP;
+  const x = Math.min(max, Math.max(min, v));
+  if (nominal !== undefined && nominal > min && nominal < max) {
+    return x <= nominal ? -SWEEP / 2 + ((x - min) / (nominal - min)) * (SWEEP / 2) : ((x - nominal) / (max - nominal)) * (SWEEP / 2);
+  }
+  return -SWEEP / 2 + ((x - min) / (max - min)) * SWEEP;
 }
+
+/** The 12V battery's normal: about 12.6 V resting, about 13.8 V while the truck is on and charging it. */
+export const batteryNominal = (ignition: boolean | null | undefined) => (ignition ? 13.8 : 12.6);
 
 /** 12V battery: resting 12.4+ is healthy, 13.2+ is charging, below 12.2 is low, below 11.9 won't start soon. */
 export function batteryTone(v: number | null): Tone {

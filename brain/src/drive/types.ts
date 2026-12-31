@@ -50,6 +50,8 @@ export type DriverDrive = {
   layout?: 'classic' | 'glass';
   /** 1 once this driver has the Glass look (2026-11-22): before that, Classic and the old theme were moved to Glass once. */
   lookV?: number;
+  /** Simple mode: the Drive screen shows only speed, charge, range and the next turn, big (for a driver who finds the rest too much). */
+  simple?: boolean;
 };
 
 export type SinceCharge = {
@@ -104,6 +106,9 @@ export type DriveState = {
   avgMph2min: number | null;
   efficiency: { city: number; highway: number; learnedMiles: { city: number; highway: number } };
   range: { city: number | null; highway: number | null; current: number | null };
+  /** A full pack's miles at the last ~600 mi of real driving (drive/fullPack.ts); null with the reason until there's enough. */
+  fullPack?: { mi: number; miPerKwh: number; basisMi: number; trips: number } | null;
+  fullPackWhy?: string | null;
   sinceCharge: SinceCharge | null; sinceChargeWhy: string | null;
   speedLimit: SpeedLimit | null; speedLimitWhy: string | null;
   weather: WeatherBrief | null; weatherWhy: string | null;

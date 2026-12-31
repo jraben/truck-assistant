@@ -14,6 +14,10 @@ describe('test panel controls', () => {
     expect(mergeControl(base, { obd: 'full' })).toMatchObject({ mode: 'auto', obd: 'full' });
     expect(() => mergeControl(base, { obd: 'write' as never })).toThrow(/obd/);
   });
+  it('takes a stored fault code for the truck-box OBD reader, without taking the wheel', () => {
+    expect(mergeControl(base, { dtc: 'P0AA6' })).toMatchObject({ mode: 'auto', dtc: 'P0AA6' });
+    expect(() => mergeControl(base, { dtc: 'BOGUS' })).toThrow(/dtc/);
+  });
   it('switches the ignition on when put in gear', () => {
     expect(mergeControl(base, { gear: 'reverse' })).toMatchObject({ gear: 'reverse', ignition: true });
   });

@@ -17,7 +17,7 @@ import { ObdReader, type ObdState } from './obd/reader.ts';
 import { SimEcu } from './obd/simEcu.ts';
 import { TripDetector } from './tripDetector.ts';
 import { TripStore } from './trips.ts';
-import { applyTruckbox, parseTruckbox } from './truckbox.ts';
+import { applyTruckbox, clearRefusal, parseTruckbox } from './truckbox.ts';
 import { ChargerFinder, type FinderSettings } from './chargers/finder.ts';
 import { ChargeService, isHome, MIN_RISE } from './charges/service.ts';
 import { chargePeakState, powerKw } from './charges/peak.ts';
@@ -197,6 +197,7 @@ export class Brain extends EventEmitter {
       drive: null,
       chargePeak: null,
       obd: null,
+      truckCodes: null,
     };
     this.mqtt = config.mqttDisabled ? null : new MqttLink(config.mqttUrl, statusTopic(st.truckId));
     settings.onChange((next, prev) => this.onSettings(next, prev));
@@ -209,6 +210,7 @@ export class Brain extends EventEmitter {
       db, settings, version: config.version, sim: config.sim, timeScale: config.sim ? config.simSpeedup : 1,
       charges: () => this.charges.store.list(null, null, null),
       tripsSince: (iso) => this.trips.between(iso, null, { source: 'truck' }),
+      recentTrips: () => this.trips.list(500, { source: 'truck', real: true }),
       tiers: () => this.stops.tiers(),
       changed: () => this.changed(),
     }, () => ({
@@ -678,6 +680,20 @@ export class Brain extends EventEmitter {
     return sent ? { ok: true } : { ok: false, error: 'MQTT broker not connected' };
   }
 
+  /**
+   * Clear the truck's fault codes (POST /api/truck/codes/clear): asks the truck box's OBD reader to send
+   * mode 04. Only when a reader has reported, and only parked: clearing resets the emissions monitors and
+   * some computers refuse it while moving. The codes go when the reader reports again.
+   */
+  clearTruckCodes(): { ok: true } | { ok: false; status: number; error: string } {
+    const r = clearRefusal(this.s.truckCodes !== null, this.s.speedMph);
+    if (r) return { ok: false, ...r };
+    if (this.sim) { this.sim.clearCodes(); return { ok: true }; }
+    if (!this.s.truckbox) return { ok: false, status: 503, error: 'Truck box offline' };
+    const sent = this.mqtt?.publish(`${this.settings.get().truckId}/truckbox/button/obd_clear_codes/command`, 'PRESS', { qos: 1 }) ?? false;
+    return sent ? { ok: true } : { ok: false, status: 503, error: 'MQTT broker not connected' };
+  }
+
   private onSocAnchor(c: SocChange) {
     const st = this.settings.get();
     const parked = this.s.speedMph === null || this.s.speedMph < MIN_MOVING_MPH;
@@ -912,6 +928,7 @@ export class Brain extends EventEmitter {
       drive: this.drive.state(),
       chargePeak: this.s.chargePeak ? { ...this.s.chargePeak } : null,
       obd: this.s.obd ? { ...this.s.obd, missing: [...this.s.obd.missing] } : null,
+      truckCodes: this.s.truckCodes ? { ...this.s.truckCodes, codes: this.s.truckCodes.codes.map((c) => ({ ...c })) } : null,
       // DEMO: a neighbourhood for the top bar, never an address.
       area: config.demo ? demoArea(this.s.gps?.fix ? this.s.gps : null, this.s.speedMph, this.s.gps?.headingDeg ?? null) : null,
     };

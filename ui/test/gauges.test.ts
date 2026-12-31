@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batteryTone, batteryWords, compassPoint, dialAngle, explainCode, tireTone, withGaugesView } from '../src/gauges/logic.ts';
+import { batteryNominal, batteryTone, batteryWords, compassPoint, dialAngle, explainCode, tireTone, withGaugesView } from '../src/gauges/logic.ts';
 
 describe('gauges logic', () => {
   it('maps values onto a 240° sweep and clamps', () => {
@@ -9,7 +9,19 @@ describe('gauges logic', () => {
     expect(dialAngle(150, 0, 100)).toBe(120);
     expect(dialAngle(null, 0, 100)).toBe(-120);
   });
+  it('puts a secondary dial’s normal value at 12 o’clock, the scale around it', () => {
+    expect(dialAngle(12.6, 10, 15, 12.6)).toBe(0);
+    expect(dialAngle(10, 10, 15, 12.6)).toBe(-120);
+    expect(dialAngle(15, 10, 15, 12.6)).toBe(120);
+    expect(dialAngle(11.3, 10, 15, 12.6)).toBeCloseTo(-60);
+    expect(dialAngle(13.8, 10, 15, 12.6)).toBeCloseTo(60);
+    expect(dialAngle(null, 10, 15, 12.6)).toBe(-120);
+    // A nominal outside the scale is ignored: the plain even sweep.
+    expect(dialAngle(12.5, 10, 15, 20)).toBe(0);
+  });
   it('reads the 12V battery in plain words', () => {
+    expect(batteryNominal(false)).toBe(12.6);
+    expect(batteryNominal(true)).toBe(13.8);
     expect(batteryWords(13.6)).toBe('Charging');
     expect(batteryWords(12.6)).toBe('Healthy');
     expect(batteryTone(12.0)).toBe('warn');

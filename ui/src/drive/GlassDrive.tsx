@@ -16,7 +16,8 @@ import type { WP } from '../components/drive.tsx';
 import { SOURCE_LABEL, useAnyNowPlaying } from '../media/nowplaying.tsx';
 import { MapPane } from '../map/MapView.tsx';
 import { driverDrive, truckOf, useActiveDriver } from './hooks.ts';
-import { estimateDriveKw, overLimit } from './logic.ts';
+import { estimateDriveKw, fullPackLine, overLimit } from './logic.ts';
+import { SpeedTrendArrow } from './SpeedTrend.tsx';
 import { TruckRear, TruckSide } from './TruckArt.tsx';
 import { laneSeconds, speedBar } from './glassLogic.ts';
 import { compassPoint } from '../gauges/logic.ts';
@@ -170,7 +171,7 @@ export function GlassDrive({ s, go }: WP) {
           </span>
         </div>
         <div class="g-speed">
-          <b class={`num ${over ? 'over' : ''}`}><V v={mph === null ? null : String(Math.round(mph))} why={whyGps(s)} /></b>
+          <span class="g-speednum"><b class={`num ${over ? 'over' : ''}`}><V v={mph === null ? null : String(Math.round(mph))} why={whyGps(s)} /></b><SpeedTrendArrow s={s} /></span>
           <span class="g-unit">MPH</span>
         </div>
         <div class={`g-bar ${bar.tone}`} role="img" aria-label={limit ? `Speed against the ${limit} mph limit` : 'Speed'}><i style={{ width: `${Math.round(bar.fill * 100)}%` }} />{limit !== null && <em style={{ left: `${100 / 1.25}%` }} />}</div>
@@ -183,6 +184,7 @@ export function GlassDrive({ s, go }: WP) {
           <Stat label="TRIP" icon="M4 19 9 5M20 19 15 5M12 7v2M12 12v2M12 17v2">{s?.trip ? <>{s.trip.miles.toFixed(1)}<small> mi</small></> : <V v={null} why="No trip yet: it starts when you drive" />}</Stat>
           <Stat label="RANGE" icon="M13 2 4 14h7l-1 8 9-12h-7z">{range === null ? <V v={null} why={whySoc(s)} /> : <>{Math.round(range)}<small> mi</small></>}</Stat>
         </div>
+        <div class="g-fullpack dimtxt num" title={s?.drive?.fullPackWhy ?? 'From your recent real trips'}>{fullPackLine(s?.drive ?? null)}</div>
         <NowPlayingCard s={s} go={go} />
         <NextApptCard />
       </section>

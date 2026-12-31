@@ -1,11 +1,15 @@
 // The Gauges screen: two dials (speed, 12V battery), tiles for everything else
-// the truck reports, and a fault-code card. Every value that isn't reported
-// shows a dash with the reason, never a made-up zero.
+// the truck reports, and a fault-code card (the truck's own codes once its OBD
+// reader reports). Every value that isn't reported shows a dash with the reason,
+// never a made-up zero.
 import { useState } from 'preact/hooks';
 import type { WP } from '../components/drive.tsx';
 import { V, whyGps, whySoc, whyTruck } from '../components/common.tsx';
-import type { State } from '../lib/brain.ts';
-import { batteryTone, batteryWords, compassPoint, dialAngle, explainCode, socTone, tiltTone, tireTone, type Tone } from './logic.ts';
+import { api, toast, type State } from '../lib/brain.ts';
+import { ask } from '../components/Ask.tsx';
+import { fmtTime } from '../lib/fmt.ts';
+import { batteryNominal, batteryTone, batteryWords, compassPoint, dialAngle, explainCode, socTone, tiltTone, tireTone, type Tone } from './logic.ts';
+import { fullPackLine } from '../drive/logic.ts';
 import './gauges.css';
 
 const R = 80;
@@ -14,18 +18,21 @@ const arc = (a0: number, a1: number) => {
   return `M ${p(a0)} A ${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p(a1)}`;
 };
 
-function Dial({ label, value, unit, min, max, ticks, tone, sub, why }: {
-  label: string; value: number | null; unit: string; min: number; max: number; ticks: number[]; tone: Tone; sub?: string; why: string;
+/** `nominal`: a secondary dial's normal value, drawn at 12 o'clock (logic.ts dialAngle); the fill then runs from the top. */
+function Dial({ label, value, unit, min, max, ticks, tone, sub, why, nominal }: {
+  label: string; value: number | null; unit: string; min: number; max: number; ticks: number[]; tone: Tone; sub?: string; why: string; nominal?: number;
 }) {
-  const a = dialAngle(value, min, max);
+  const a = dialAngle(value, min, max, nominal);
+  const from = nominal === undefined ? -120 : 0;
   const shown = value === null ? null : unit === 'V' ? value.toFixed(1) : Math.round(value);
   return (
     <div class={`gdial tone-${tone}`} role="img" aria-label={`${label}: ${value === null ? 'not reported' : `${shown} ${unit}`}`}>
       <svg viewBox="0 0 200 170">
         <path class="track" d={arc(-120, 120)} />
-        {value !== null && a > -120 && <path class="fill" d={arc(-120, a)} />}
+        {value !== null && a !== from && <path class="fill" d={arc(Math.min(from, a), Math.max(from, a))} />}
+        {nominal !== undefined && <line class="nominal" x1="100" y1="14" x2="100" y2="26" />}
         {ticks.map((t) => {
-          const ta = dialAngle(t, min, max), r = ((ta - 90) * Math.PI) / 180;
+          const ta = dialAngle(t, min, max, nominal), r = ((ta - 90) * Math.PI) / 180;
           return <text class="tick" x={100 + 62 * Math.cos(r)} y={104 + 62 * Math.sin(r)} text-anchor="middle">{t}</text>;
         })}
         <line class="needle" x1="100" y1="100" x2="100" y2="50" transform={`rotate(${a} 100 100)`} />
@@ -67,16 +74,50 @@ function Tires({ s }: { s: State | null }) {
   );
 }
 
-function FaultCodes({ locked }: { locked: boolean }) {
+/** The truck's own codes, from the truck box's OBD reader (RIB-1186); null until one reports. */
+function TruckCodes({ s, locked }: { s: State | null; locked: boolean }) {
+  const tc = s?.truckCodes ?? null;
+  const [busy, setBusy] = useState(false);
+  const parked = s?.speedMph == null || s.speedMph < 1;
+  if (!tc) return null;
+  const clear = async () => {
+    if (!(await ask(`Clear ${tc.codes.length === 1 ? 'the code' : `all ${tc.codes.length} codes`} on the truck? It also resets the readiness checks; a real fault will come back.`, { ok: 'Clear codes', danger: true }))) return;
+    setBusy(true);
+    try { await api('/api/truck/codes/clear', { method: 'POST' }); toast('Asked the truck to clear its codes'); }
+    catch (e) { toast(`Not cleared: ${(e as Error).message}`); }
+    finally { setBusy(false); }
+  };
+  if (!tc.codes.length) return <p class="dimtxt">The OBD reader reports no codes ({fmtTime(tc.at)}).</p>;
+  return (
+    <>
+      <div class="gcodes">
+        {tc.codes.map((k) => { const m = explainCode(k.code); return (
+          <div class="gcode"><b class="num">{k.code}</b>{k.pending ? <span class="tag dim">PENDING</span> : <span />}<span>{m.meaning}</span><small class="dimtxt">{m.area}</small></div>
+        ); })}
+      </div>
+      {parked && !locked
+        ? <button type="button" class="btn" disabled={busy} onClick={() => void clear()}>{busy ? 'Clearing…' : 'Clear codes'}</button>
+        : <p class="dimtxt">Park to clear codes.</p>}
+    </>
+  );
+}
+
+function FaultCodes({ s, locked }: { s: State | null; locked: boolean }) {
   const [q, setQ] = useState('');
   const m = q.trim() ? explainCode(q) : null;
+  const tc = s?.truckCodes ?? null;
+  const tag = !tc ? <span class="tag dim">No OBD reader connected</span>
+    : tc.codes.length ? <span class="tag warn">{tc.codes.length} {tc.codes.length === 1 ? 'code' : 'codes'}</span>
+    : <span class="tag ok">No codes</span>;
   return (
     <div class="gcard gfaults">
-      <div class="row between"><h2 class="sect">Fault codes</h2><span class="tag dim">No engine data yet</span></div>
-      <p class="dimtxt">
-        The Slate's engine data (its OBD port) isn't read yet, so there's no check-engine light here. When it is, codes
-        show up on this card in plain English. Until then, type a code from any car's reader.
-      </p>
+      <div class="row between"><h2 class="sect">Fault codes</h2>{tag}</div>
+      {tc ? <TruckCodes s={s} locked={locked} /> : (
+        <p class="dimtxt">
+          No OBD reader connected: the truck box's reader (RIB-1186) isn't fitted yet, so the Slate's own codes can't be read.
+          When it is, they show up on this card in plain English. Until then, type a code from any car's reader.
+        </p>
+      )}
       {locked ? <p class="dimtxt">Park (or say a passenger is using it) to look up a code.</p> : <label class="gfault-in">
         <input aria-label="Fault code" type="text" inputMode="text" autoCapitalize="characters" maxLength={6} placeholder="P0420" value={q}
           onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
@@ -109,11 +150,11 @@ export function Gauges({ s }: WP) {
       <div class="gdials">
         <Dial label="Speed" value={speed} unit="mph" min={0} max={100} ticks={[0, 20, 40, 60, 80, 100]} tone={speedTone}
           sub={limit !== null ? `limit ${limit}` : undefined} why={whyGps(s)} />
-        <Dial label="12V battery" value={v12} unit="V" min={10} max={15} ticks={[10, 11, 12, 13, 14, 15]} tone={batteryTone(v12)}
+        <Dial label="12V battery" value={v12} unit="V" min={10} max={15} ticks={[10, 11, 12, 13, 14, 15]} tone={batteryTone(v12)} nominal={batteryNominal(s?.ignition)}
           sub={batteryWords(v12)} why={whyTruck(s, 'the 12V battery')} />
       </div>
       <div class="gtiles">
-        <Tile label="Charge" tone={socTone(soc)} sub={range !== null ? `${Math.round(range)} mi range` : undefined}>
+        <Tile label="Charge" tone={socTone(soc)} sub={<>{range !== null && <span>{Math.round(range)} mi range · </span>}<span title={s?.drive?.fullPackWhy ?? undefined}>{fullPackLine(s?.drive)}</span></>}>
           <V v={soc === null ? null : `${Math.round(soc)}%`} why={whySoc(s)} />
         </Tile>
         <Tile label="Cabin">
@@ -136,7 +177,7 @@ export function Gauges({ s }: WP) {
         </Tile>
         <Tires s={s} />
       </div>
-      <FaultCodes locked={!!s?.drive?.lockout.locked && !s.drive.lockout.passenger} />
+      <FaultCodes s={s} locked={!!s?.drive?.lockout.locked && !s.drive.lockout.passenger} />
     </div>
   );
 }

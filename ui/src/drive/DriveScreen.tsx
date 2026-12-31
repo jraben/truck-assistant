@@ -18,6 +18,9 @@ import { TiltPair } from './Tilt.tsx';
 import { TruckRear, TruckSide } from './TruckArt.tsx';
 import { openWeather } from './weatherStore.ts';
 import { GlassDrive } from './GlassDrive.tsx';
+import { SimpleDrive } from './SimpleDrive.tsx';
+import { SpeedTrendArrow } from './SpeedTrend.tsx';
+import { fullPackLine } from './logic.ts';
 import { GoalDriveCard } from '../components/goal.tsx';
 import { useGoal } from '../lib/data.ts';
 import './drive.css';
@@ -57,6 +60,7 @@ function SpeedZone({ s }: { s: State | null }) {
       </button>
       <div class="speedfoot">
         <Gears s={s} />
+        <SpeedTrendArrow s={s} />
         {s?.drive?.speedLimit && <span class="lbl dimmable" title={s.drive.speedLimit.raw ?? ''}>{s.drive.speedLimit.road ?? 'Road'} · OSM</span>}
       </div>
       {pick && (
@@ -127,6 +131,7 @@ function HeroZone({ s, go }: { s: State | null; go: WP['go'] }) {
             {(['auto', 'city', 'highway'] as const).map((m) => <button type="button" aria-pressed={(d?.override ?? 'auto') === m} onClick={() => void setMode(m)}>{m === 'auto' ? 'Auto' : m === 'city' ? 'City' : 'Hwy'}</button>)}
           </div>
           <div class="otherrange dimmable num">{MODE_LABEL[other]} <b>{d?.range[other] ?? '—'}</b> mi</div>
+          <div class="otherrange dimmable num" title={d?.fullPackWhy ?? 'From your recent real trips'}>{fullPackLine(d)}</div>
         </div>
       </div>
       <button type="button" class="herotruck" onClick={() => go('charge')} title={soc === null ? whySoc(s) : 'Charging and the charge level'}>
@@ -284,6 +289,8 @@ export function DriveScreen({ s, go }: WP) {
   const night = !!s?.drive?.brightness.night;
   const { driver } = useActiveDriver();
   const parked = !s?.drive?.lockout.locked;
+  // Simple mode wins over either layout: the essentials only, whichever look the driver has.
+  if (driverDrive(driver).simple) return <div class={`drive ${night ? 'is-night' : ''}`}><Banners s={s} /><SimpleDrive s={s} go={go} /></div>;
   if (driverDrive(driver).layout === 'glass') return <div class={`drive ${night ? 'is-night' : ''}`}><Banners s={s} /><GlassDrive s={s} go={go} /></div>;
   return (
     <div class={`drive ${night ? 'is-night' : ''}`}>

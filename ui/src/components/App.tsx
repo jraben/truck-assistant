@@ -32,6 +32,8 @@ import { VersionBar } from './VersionBar.tsx';
 import { AskHost } from './Ask.tsx';
 import { AlertBanner } from './AlertBanner.tsx';
 import { StartupAssembly } from '../drive/StartupAssembly.tsx';
+import { driverDrive } from '../drive/hooks.ts';
+import { simpleRail } from '../drive/logic.ts';
 import { SideCam } from './SideCam.tsx';
 import { camStatusStore, nextTrail, trailShowingStore, trailStore } from '../lib/cams.ts';
 import { lowTires } from '../../../brain/src/vehicle.ts';
@@ -219,8 +221,10 @@ export function App({ page }: { page?: AppPage } = {}) {
   // Every screen is in the dock, labelled, with no All-apps menu (Jeff, 2026-12-21); it scrolls sideways if it
   // runs out of room. The Drive tile is the truck at the left, and Map is opened full screen from the Drive map.
   const clock = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // Simple mode (this driver's Settings › Drive): only the essential screens, and no rearranging a list that hides the rest.
+  const simple = !!driverDrive(driver).simple;
   const railEl = (
-    <Rail entries={order.filter((id) => !(docked && (id === 'drive' || id === 'map'))).map((id) => byId.get(id)!)} editing={editing} onEdit={setEditing} onReorder={(next) => reorder(docked ? [...order.filter((id) => id === 'drive' || id === 'map'), ...next] : next)}
+    <Rail entries={simpleRail(order, simple).filter((id) => !(docked && (id === 'drive' || id === 'map'))).map((id) => byId.get(id)!)} editing={editing && !simple} onEdit={(on) => setEditing(on && !simple)} onReorder={(next) => reorder(docked ? [...order.filter((id) => id === 'drive' || id === 'map'), ...next] : next)}
       locked={!!s?.drive?.lockout.bigTargets} horizontal={docked}
       parkLocked={!!s?.drive?.lockout.locked && !s.drive.lockout.passenger} onParkLocked={askPassengerThen} />
   );

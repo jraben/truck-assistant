@@ -218,6 +218,10 @@ function ObdRow({ st, set }: Pick<TabProps, 'st' | 'set'>) {
             <span class="num">cells {n(o.cellMinV, '')}–{n(o.cellMaxV, ' V')} · pack {n(o.packV, ' V')} · charging {n(o.chargeKw, ' kW')}</span>
             {o.missing.length > 0 && <span class="dimtxt">No answer for: {o.missing.join(', ')}</span>}
           </>}
+      <span class="lbl">Stored fault code (truck-box OBD reader, while the port answers)</span>
+      <div class="simseg">
+        {([null, 'P0AA6', 'U0100'] as const).map((c) => <button type="button" class={(st.dtc ?? null) === c ? 'sel' : ''} onClick={() => void set({ dtc: c })}>{c ?? 'None'}</button>)}
+      </div>
       <span class="dimtxt">Invented values. No real Slate has been read yet.</span>
     </div>
   );

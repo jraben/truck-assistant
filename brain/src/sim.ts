@@ -67,6 +67,8 @@ export type SimControl = {
   switches: boolean[];        // the Five Switch, 1–5
   obd: SimObd;                // how the simulated OBD port behaves (the brain runs the reader)
   signal: 'left' | 'right' | 'hazard' | null; // the turn-signal stalk
+  /** A fault code the truck has stored, reported as if a truck-box OBD reader were fitted while the OBD port is on. */
+  dtc?: string | null;
 };
 /** Plugged in: what kind of charger, its power, where to stop, and how much faster than real time. */
 export type SimCharge = { kind: ChargeKind; kw: number; targetPct: number; timeScale: number; auto?: boolean };
@@ -111,8 +113,9 @@ export function mergeControl(cur: SimControl, patch: Partial<SimControl>): SimCo
     c.switches = patch.switches.map(Boolean);
   }
   if (patch.obd !== undefined) { if (!SIM_OBD.includes(patch.obd)) throw new SimError(`obd: ${SIM_OBD.join(', ')}`); c.obd = patch.obd; }
-  // Touching anything but the mode or the OBD port takes the wheel from the loop.
-  if (patch.mode !== 'auto' && Object.keys(patch).some((k) => k !== 'mode' && k !== 'obd')) c.mode = 'manual';
+  if (patch.dtc !== undefined) { if (patch.dtc !== null && !/^[PCBU][0-3][0-9A-F]{3}$/.test(String(patch.dtc))) throw new SimError('dtc: a code like P0A80, or null'); c.dtc = patch.dtc; }
+  // Touching anything but the mode or the OBD port (and its code) takes the wheel from the loop.
+  if (patch.mode !== 'auto' && Object.keys(patch).some((k) => k !== 'mode' && k !== 'obd' && k !== 'dtc')) c.mode = 'manual';
   if (c.gear !== 'park') c.ignition = true; // in gear means on
   return c;
 }
@@ -128,7 +131,7 @@ export class SimTruck {
   private heading = 180;
   private relays: Record<string, boolean> = {};
   private timer: NodeJS.Timeout | null = null;
-  private ctl: SimControl = { mode: 'auto', gear: 'park', ignition: false, targetMph: 35, loop: true, cabinF: null, auxV: null, lowTire: null, switches: [true, false, false, true, false], signal: null, obd: 'off' };
+  private ctl: SimControl = { mode: 'auto', gear: 'park', ignition: false, targetMph: 35, loop: true, cabinF: null, auxV: null, lowTire: null, switches: [true, false, false, true, false], signal: null, obd: 'off', dtc: null };
   private ign = false;
   private rev = false;
   private towLeft = 0;          // simulated seconds of being towed still to go
@@ -177,6 +180,11 @@ export class SimTruck {
   command(id: string, on: boolean) {
     if (!(id in this.relays)) return;
     setTimeout(() => { this.relays[id] = on; this.emit(`switch/${id}/state`, on ? 'ON' : 'OFF'); }, 150);
+  }
+
+  /** The truck box's "clear codes" button: the code goes, and the reader says so a moment later. */
+  clearCodes() {
+    setTimeout(() => { this.ctl.dtc = null; this.lastCodes = null; }, 300);
   }
 
   status(): SimStatus {
@@ -340,8 +348,20 @@ export class SimTruck {
         this.emit(`sensor/tpms_${w}_temp/state`, (82 + warm + Math.sin(s / 90)).toFixed(0));
       });
     }
+    this.emitCodes(s, dt);
   }
   private lastLowTire: Wheel | null = null;
+  private lastCodes: string | null = null;
+
+  /** The truck-box OBD reader's code lists: only while the OBD port answers; "unavailable" when it stops. */
+  private emitCodes(s: number, dt: number) {
+    const on = this.ctl.obd === 'full' || this.ctl.obd === 'basic';
+    const now = on ? this.ctl.dtc ?? '' : 'unavailable';
+    if (now === this.lastCodes && (!on || s % 10 >= dt)) return;
+    this.lastCodes = now;
+    this.emit('sensor/obd_dtcs/state', now);
+    this.emit('sensor/obd_pending_dtcs/state', on ? '' : 'unavailable');
+  }
 
   /** Out of charge: no power, so coast to a stop, then plug in. */
   private emptyTick(dt: number) {

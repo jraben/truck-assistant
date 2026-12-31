@@ -477,3 +477,29 @@
 .glass .g-appt .g-appt-time { width: auto; min-width: 44px; padding: 0 var(--s05); flex-direction: column; font-weight: 600; font-size: 13px; line-height: 1.1; text-align: center; }
 .glass .g-appt .g-appt-time small { display: block; font-size: 10px; font-weight: 500; color: var(--dim); text-transform: uppercase; }
 .glass .g-appt .g-np:disabled { opacity: 1; cursor: default; }
+
+/* ---- speed trend (SpeedTrend.tsx): ▲ rising, ▼ falling, an empty slot when steady ------ */
+.spd-trend { display: inline-block; min-width: 1em; font-size: var(--fs-title); line-height: 1; color: var(--accent); text-align: center; }
+.spd-trend.down { color: var(--dim); }
+/* Glass: the arrow hangs off the number's right edge, so the number stays centred. */
+.glass .g-speednum { position: relative; display: inline-block; }
+.glass .g-speednum .spd-trend { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: var(--s05); }
+.glass .g-fullpack { font-size: var(--fs-caption); text-align: center; margin-top: calc(-1 * var(--s05)); }
+
+/* ---- simple mode (SimpleDrive.tsx): speed on the left, charge / range / next stop on the right ---- */
+.simple-drive { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr auto; gap: var(--s2) var(--s4); padding: var(--s2); }
+.sd-speed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1); }
+.sd-speednum { position: relative; display: inline-block; }
+.sd-speednum b { font-family: var(--display); font-weight: 800; font-size: clamp(120px, 18vw, 260px); line-height: .85; letter-spacing: -.03em; color: var(--fg); }
+.sd-speednum b.over { color: var(--warn); }
+.sd-speednum .spd-trend { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: var(--s1); font-size: var(--fs-hero); }
+.sd-side { display: flex; flex-direction: column; justify-content: center; gap: var(--s2); min-width: 0; }
+.sd-big { display: grid; gap: var(--s05); text-align: left; padding: var(--s1) var(--s2); border-radius: var(--radius-lg); background: var(--panel); border: 1px solid var(--hairline); }
+.sd-big b { font-family: var(--display); font-weight: 800; font-size: clamp(56px, 7vw, 96px); line-height: 1; color: var(--fg); }
+.sd-big b small { font-size: var(--fs-title); color: var(--dim); font-weight: 600; }
+.sd-big.ok b { color: var(--ok); } .sd-big.warn b { color: var(--warn); } .sd-big.bad b { color: var(--bad); }
+.sd-next { display: grid; gap: 2px; padding: var(--s1) var(--s2); border-left: 4px solid var(--accent); min-width: 0; }
+.sd-next b { font-size: var(--fs-title); color: var(--fg); }
+.sd-dock { grid-column: 1 / -1; display: flex; justify-content: center; gap: var(--s2); }
+.sd-dock .btn { min-height: 64px; min-width: 180px; font-size: var(--fs-section); }
+@media (max-width: 800px) { .simple-drive { grid-template-columns: 1fr; } }
