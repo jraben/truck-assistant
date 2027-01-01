@@ -224,6 +224,12 @@ export async function buildServer(brain: Brain): Promise<FastifyInstance> {
     brain.settings.setTpmsBaseline(base);
     return base;
   });
+  // The truck's fault codes: asks the truck box's OBD reader to clear them. Refused without a reader, or moving.
+  app.post('/api/truck/codes/clear', async (_req, reply) => {
+    const r = brain.clearTruckCodes();
+    if (!r.ok) return reply.code(r.status).send({ error: r.error });
+    return { ok: true };
+  });
   // A stored phone trip: Home Assistant imports link their stops (straight-line miles); Timeline drives don't.
   const storedDrive = (t: Trip): StoredDrive => ({ startedAt: Date.parse(t.startedAt), endedAt: Date.parse(t.endedAt ?? t.startedAt), miles: t.miles, straight: t.from !== null || t.to !== null });
   const localDay = (v: string | undefined): Date | null | 'bad' => {

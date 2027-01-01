@@ -303,7 +303,10 @@ describe('drive settings', () => {
     expect(validateTruck({ colors: { lampPlates: 'synthwave' } }).colors.lampPlates).toBe('synthwave');
     expect(() => validateDrive({ tilt: { warnDeg: 30, dangerDeg: 20 } })).toThrow(/dangerDeg/);
     expect(() => validateDriverDrive({ speedo: 'steam' })).toThrow(/speedo/);
-    expect(validateDriverDrive({ speedo: 'fifty-seven', overLimitWarn: true })).toEqual({ speedo: 'fifty-seven', overLimitWarn: true, overLimitMph: 5, layout: 'glass', lookV: 1 });
+    expect(validateDriverDrive({ speedo: 'fifty-seven', overLimitWarn: true })).toEqual({ speedo: 'fifty-seven', overLimitWarn: true, overLimitMph: 5, layout: 'glass', lookV: 1, simple: false });
+    // Simple mode: off unless the driver turns it on; a stored driver without the field loads with it off.
+    expect(validateDriverDrive({ simple: true }).simple).toBe(true);
+    expect(validateDriverDrive({ speedo: 'ring' }).simple).toBe(false);
     expect(validateDriverDrive({ layout: 'glass' }).layout).toBe('glass');
     // Classic saved before the Glass look was only the default: it moves to Glass once; picked after, it stays.
     expect(validateDriverDrive({ layout: 'classic' }).layout).toBe('glass');

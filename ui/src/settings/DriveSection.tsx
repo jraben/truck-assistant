@@ -229,11 +229,12 @@ export function DriveSection({ settings }: { settings: Settings }) {
               </label>
               <label class="check"><input type="checkbox" checked={dd.overLimitWarn} onChange={(e) => void saveDriver(dr.id, { overLimitWarn: (e.target as HTMLInputElement).checked }, dd)} /> Warn over the limit</label>
               <label class="f" style="width:150px"><span>By more than (mph)</span><input type="number" value={dd.overLimitMph} onChange={(e) => void saveDriver(dr.id, { overLimitMph: num((e.target as HTMLInputElement).value) }, dd)} /></label>
+              <label class="check"><input type="checkbox" checked={!!dd.simple} onChange={(e) => void saveDriver(dr.id, { simple: (e.target as HTMLInputElement).checked }, dd)} /> Simple mode: speed, charge, range and next turn only</label>
             </div>
           );
         })}
       </div>
-      <p class="help">The Drive screen's layout used to be switched on the Drive screen itself; it lives here now. "Theme's pick" follows the theme: Bel Air brings the '57 speedometer, the rest use Digital. The limit is OpenStreetMap's, so it can be missing or out of date.</p>
+      <p class="help">The Drive screen's layout used to be switched on the Drive screen itself; it lives here now. "Theme's pick" follows the theme: Bel Air brings the '57 speedometer, the rest use Digital. The limit is OpenStreetMap's, so it can be missing or out of date. Simple mode is for a driver who finds the rest too much: the Drive screen shows only the speed, charge, range and the next stop of a road trip (turns come from the navigation app), and the rail keeps only Drive, Map, Media, Charge and Settings.</p>
     </section>
   );
 }

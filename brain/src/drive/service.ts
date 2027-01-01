@@ -15,6 +15,7 @@ import { bigStep, lockStep, type BigState, type LockState } from './lockout.ts';
 import { SpeedLimits } from './maxspeed.ts';
 import { rangeFor, RangeModel, WINDOW_MS, type RangeSnapshot } from './range.ts';
 import { lastEndedCharge, sinceCharge } from './sinceCharge.ts';
+import { fullPackRange, fullPackWhy, type FullPack } from './fullPack.ts';
 import type { DriveState, RangeMode, RangeOverride, SinceCharge, SpeedLimit } from './types.ts';
 import { briefOf, needsRefresh, WeatherService } from './weather.ts';
 
@@ -33,12 +34,16 @@ export type DriveDeps = {
   db: Db; settings: SettingsStore; version: string; sim: boolean; timeScale?: number;
   charges: () => ChargeSession[];
   tripsSince: (iso: string) => Trip[];
+  /** Real (not SIM=1) truck trips, newest first: enough to cover the full-pack figure's ~600 miles. */
+  recentTrips?: () => Trip[];
   tiers: () => Parameters<typeof resolveName>[1];
   changed: () => void;
 };
 
 const MPH_PARKED = 1;
 const LIMIT_FORGET_MS = 30_000;
+/** The full-pack figure moves only when a trip ends; this is just a safety net. */
+const FULL_PACK_EVERY_MS = 10 * 60_000;
 
 export class DriveService {
   readonly range: RangeModel;
@@ -66,6 +71,9 @@ export class DriveService {
   private snapAt = 0;
   private last: string = '';
   private placeNow: string | null = null;
+  private full: FullPack | null = null;
+  private fullWhy = 'Not enough real driving yet';
+  private fullAt = 0;
 
   constructor(d: DriveDeps, inputs: () => DriveInputs) {
     this.d = d;
@@ -82,6 +90,7 @@ export class DriveService {
     void pickBrightnessBackend(this.d.sim).then((b) => { this.bright.backend = b; console.log(`[brightness] ${b.kind}`); }).catch(() => {});
     this.timer = setInterval(() => this.tick(), 1000);
     this.refreshSince();
+    this.refreshFullPack();
   }
 
   stop() { if (this.timer) clearInterval(this.timer); this.save(true); }
@@ -125,6 +134,18 @@ export class DriveService {
       this.d.db.prepare('UPDATE trips SET city_kwh = ?, highway_kwh = ?, kwh_est = ? WHERE id = ?').run(r.city_miles === null ? null : Math.round(ck * 100) / 100, r.highway_miles === null ? null : Math.round(hk * 100) / 100, Math.round((ck + hk) * 100) / 100, id);
     } catch (e) { console.error('[drive] trip end', e); }
     this.refreshSince();
+    this.refreshFullPack();
+  }
+
+  /** Full pack from recent real driving (drive/fullPack.ts). Cached: a DB read, so not every state(). */
+  refreshFullPack() {
+    this.fullAt = Date.now();
+    if (!this.d.recentTrips) return;
+    try {
+      const trips = this.d.recentTrips();
+      this.full = fullPackRange(trips, this.d.settings.get().packKwh);
+      this.fullWhy = this.full ? '' : fullPackWhy(trips);
+    } catch (e) { console.error('[drive] full pack', e); }
   }
 
   /** Passenger mode on or off (Settings, Drive). Not saved: see drive/lockout.ts. */
@@ -171,6 +192,7 @@ export class DriveService {
     if (this.n % 5 === 0) void this.heat(i, now);
     if (this.n % 2 === 0) void this.brightness(pos, now);
     if (now - this.snapAt > 60_000) this.save();
+    if (now - this.fullAt > FULL_PACK_EVERY_MS) this.refreshFullPack();
 
     const key = JSON.stringify(this.state());
     if (key !== this.last) { this.last = key; this.d.changed(); }
@@ -246,6 +268,7 @@ export class DriveService {
       avgMph2min: avg === null ? null : Math.round(avg * 10) / 10,
       efficiency: { city: this.range.eff('city'), highway: this.range.eff('highway'), learnedMiles: { city: this.range.stats.city.learnedMiles, highway: this.range.stats.highway.learnedMiles } },
       range: { city, highway, current: mode === 'city' ? city : highway },
+      fullPack: this.full, fullPackWhy: this.full ? null : this.fullWhy,
       sinceCharge: this.since, sinceChargeWhy: this.since ? null : this.sinceWhy,
       speedLimit: this.limit,
       speedLimitWhy: this.limit ? null : !st.drive.speedLimits ? 'Speed limits are off in settings' : !pos ? 'No GPS fix' : !i.online ? 'Offline: limits come from OpenStreetMap' : this.limits.error ?? 'No limit mapped for this road yet',

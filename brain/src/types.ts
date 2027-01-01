@@ -7,6 +7,7 @@ export type * from './roadtrip/types.ts';
 import type { DriveSettings, DriveState, DriverDrive, TruckLook } from './drive/types.ts';
 export type * from './drive/types.ts';
 import type { ObdState } from './obd/reader.ts';
+import type { CarCode } from './cars/familyCars.ts';
 export type { ObdState } from './obd/reader.ts';
 export type { Theme, ThemeSettings } from './themes.ts';
 
@@ -45,6 +46,9 @@ export type State = {
   drive: DriveState | null;         // Track A: range modes, weather, limits, lockout, heat, brightness
   chargePeak: ChargePeak | null;    // charging during on-peak (null until the brain has looked)
   obd: ObdState | null;             // read over the OBD port; null = no reader (always, on a real truck, for now)
+  /** The truck's fault codes, from an OBD reader on the truck box (RIB-1186). null = no reader reporting
+   *  (never "no codes"); an empty list means a reader did report and found none. */
+  truckCodes: { codes: CarCode[]; at: string } | null;
   /** DEMO=1 only: the neighbourhood or road for the top bar ("Arcadia, Phoenix"); null otherwise. */
   area?: string | null;
   /** The active road trip, briefly (next stop, latest alert, the coach's line); null when none. */

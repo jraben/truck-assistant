@@ -1,5 +1,5 @@
 // Pure Drive-screen rules (tested in ui/test/drive.test.ts).
-import type { DriverDrive } from '../../../brain/src/drive/types.ts';
+import type { DriveState, DriverDrive } from '../../../brain/src/drive/types.ts';
 import type { State } from '../../../brain/src/types.ts';
 
 export type CardId = 'np' | 'since' | 'trip' | 'tilt' | 'goal';
@@ -86,4 +86,53 @@ export function motionSeconds(mph: number | null): number | null {
   if (mph === null || mph < 2) return null;
   const step = Math.max(5, Math.round(mph / 5) * 5);
   return Math.max(0.35, Math.min(4, Math.round((90 / step) * 10) / 10));
+}
+
+// ── Speed trend (the ▲/▼ by the digital speed) ───────────────────────────────
+// A forum poster wanted an analog speedo mostly to see whether speed is climbing
+// or dropping on a hill. This gives the digital one that: today's speed against
+// the reading about 3 s ago, from the live updates the screen already gets.
+
+export type SpeedPoint = { t: number; mph: number | null };
+export type SpeedTrend = 'up' | 'down' | null;
+/** Compare with the reading at least this old… */
+export const TREND_MS = 3000;
+/** …but not older than this: a gap in the updates is not a trend. */
+export const TREND_MAX_MS = 8000;
+/** Less change than this is steady (GPS speed wobbles by a few tenths). */
+export const TREND_MPH = 0.7;
+
+/** Add a reading (newest last), dropping ones too old to matter. A repeat of the same `t` is ignored. Pure. */
+export function pushSpeed(hist: SpeedPoint[], t: number, mph: number | null): SpeedPoint[] {
+  if (hist.length && hist[hist.length - 1].t >= t) return hist;
+  return [...hist.filter((p) => t - p.t <= TREND_MAX_MS), { t, mph }];
+}
+
+/** Rising, falling or nothing: nothing when steady, parked, or the speed (now or then) is unknown. Pure. */
+export function speedTrend(hist: SpeedPoint[]): SpeedTrend {
+  const cur = hist[hist.length - 1];
+  if (!cur || cur.mph === null) return null;
+  let ref: SpeedPoint | null = null;
+  for (let i = hist.length - 2; i >= 0; i--) if (cur.t - hist[i].t >= TREND_MS) { ref = hist[i]; break; }
+  if (!ref || ref.mph === null || cur.t - ref.t > TREND_MAX_MS) return null;
+  if (cur.mph < 1 && ref.mph < 1) return null;
+  const d = cur.mph - ref.mph;
+  return d >= TREND_MPH ? 'up' : d <= -TREND_MPH ? 'down' : null;
+}
+
+// ── Simple mode (per driver, Settings › Drive) ───────────────────────────────
+// The forum build's "Lite" version, after a driver said the full one was too much:
+// the Drive screen shows only speed, charge, range and the next stop, and the rail
+// or dock keeps only these. Settings stays so simple mode can be turned off again.
+export const SIMPLE_RAIL = ['drive', 'map', 'media', 'charge', '@wopr', '@sim', '@settings', '@driver'];
+export const simpleRail = (order: string[], simple: boolean): string[] => (simple ? order.filter((id) => SIMPLE_RAIL.includes(id)) : order);
+
+/**
+ * "Full pack ≈ 210 mi · last 600 mi": a full charge's miles from recent real trips
+ * (brain drive/fullPack.ts). Without enough driving it says so; never a made-up number. Pure.
+ */
+export function fullPackLine(d: Pick<DriveState, 'fullPack' | 'fullPackWhy'> | null | undefined): string {
+  const f = d?.fullPack ?? null;
+  if (!f) return d ? 'Full pack: not enough real driving yet' : 'Full pack: not known yet';
+  return `Full pack ≈ ${f.mi} mi · last ${f.basisMi} mi`;
 }

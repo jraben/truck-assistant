@@ -31,7 +31,8 @@ type Position = { id: number; deviceId: number; fixTime?: string; latitude?: num
 
 const num = (v: unknown): number | null => { const n = typeof v === 'string' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? n : null; };
 const bool = (v: unknown): boolean | null => v === true || v === 'true' || v === 1 || v === '1' ? true : v === false || v === 'false' || v === 0 || v === '0' ? false : null;
-const codeList = (v: unknown): string[] => (typeof v === 'string' ? v.split(/[\s,;]+/) : Array.isArray(v) ? v.map(String) : [])
+/** Fault codes from a list or a comma/space separated string: only well-formed ones (P0420), upper case. Pure. */
+export const codeList = (v: unknown): string[] => (typeof v === 'string' ? v.split(/[\s,;]+/) : Array.isArray(v) ? v.map(String) : [])
   .map((c) => c.trim().toUpperCase()).filter((c) => /^[PCBU][0-3][0-9A-F]{3}$/.test(c));
 
 /** Parked battery below 12.2 V warns, below 11.9 V may not start (the plan's alert levels). */

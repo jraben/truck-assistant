@@ -40,6 +40,8 @@ ESPHome's own topic layout, so it works with HA discovery unchanged.
 | `slate/truckbox/sensor/tpms_fl_psi/state` (fl, fr, rl, rr) | psi, float | BLE TPMS, if fitted |
 | `slate/truckbox/sensor/relay_1_w/state` … `relay_6_w`, `.../relay_N_a/state` | watts / amps, float | measured, if an INA226 is fitted on that circuit (`packages/power_ina226.yaml`); `State.relays[id].measuredW` |
 | `slate/truckbox/sensor/dash_w/state`, `.../dash_a/state` | watts / amps, float | the dash electronics' feed (Pi, screen, cameras, truck box), if fitted; `State.dashW` |
+| `slate/truckbox/sensor/obd_dtcs/state`, `.../obd_pending_dtcs/state` | codes, comma or space separated; `''`/`none` = none; `unavailable` = no reader | the truck's fault codes from an OBD reader on the truck box (RIB-1186, not fitted yet); `State.truckCodes` |
+| `slate/truckbox/button/obd_clear_codes/command` | `PRESS` (brain publishes) | clear the truck's codes: `POST /api/truck/codes/clear`, 409 with no reader reporting or at 1 mph or more |
 | `slate/truckbox/sensor/tpms_fl_temp/state` (fl, fr, rl, rr) | °F, float | |
 
 Relay names (default, editable in settings): 1 Bed lights, 2 Light bar,
@@ -204,6 +206,7 @@ type State = {
   network: NetworkStatus;           // how the cockpit is online (docs/connectivity.md)
   chargePeak: ChargePeak | null;    // charging at home during on-peak (see "Charging on-peak")
   obd: ObdState | null;             // read over the OBD port (see "OBD reader"); null = no reader
+  truckCodes: { codes: { code: string; pending: boolean }[]; at: string } | null;  // truck-box OBD reader; null = no reader reporting, [] = reported none
 };
 
 type ObdState = {
@@ -559,6 +562,8 @@ type DriveState = {
   avgMph2min: number | null;         // time-weighted rolling 2-minute average; >= drive.highwayMph = highway
   efficiency: { city: number; highway: number; learnedMiles: { city: number; highway: number } };  // mi/kWh
   range: { city: number | null; highway: number | null; current: number | null };  // miles; State.rangeMi is unchanged
+  fullPack: { mi: number; miPerKwh: number; basisMi: number; trips: number } | null;  // a full pack at the last ~600 mi of real (not SIM) truck trips; null under ~50 mi
+  fullPackWhy: string | null;        // why fullPack is null ("Not enough real driving yet: …")
   sinceCharge: SinceCharge | null; sinceChargeWhy: string | null;
   speedLimit: { mph: number | null; raw: string | null; road: string | null; wayId: number; at: string } | null;
   speedLimitWhy: string | null;
@@ -613,7 +618,7 @@ Settings.drive: {
   brightness: { auto: true; manualPct: 80; minPct: 10; maxPct: 100; nightMaxPct: 45 };
   speedLimits: true; lockoutMph: 5;
 };
-Driver.drive: { speedo: 'auto' | 'digital' | 'sweep' | 'fifty-seven' | 'ribbon' | 'minimal'; overLimitWarn: false; overLimitMph: 5 };
+Driver.drive: { speedo: 'auto' | 'digital' | 'sweep' | 'fifty-seven' | 'ribbon' | 'minimal'; overLimitWarn: false; overLimitMph: 5; simple: false };  // simple: Drive shows only speed, charge, range, next turn
 Theme.speedo?: same styles      // a theme's pairing, used by a driver's 'auto' (Bel Air -> 'fifty-seven')
 ```
 
