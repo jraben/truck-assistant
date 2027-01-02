@@ -190,8 +190,10 @@ export function summarizeGoal(i: SummaryInput): GoalSummary {
   let message: string | null = null;
   if (!i.start) {
     const ex = i.excluded;
-    const why = [ex.simulatedTrips ? `${ex.simulatedTrips} simulated trip${ex.simulatedTrips === 1 ? '' : 's'} (SIM=1)` : '', ex.phoneTrips ? `${ex.phoneTrips} phone trip${ex.phoneTrips === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
-    message = `No real truck trips yet${why ? `: ${why} aren't counted` : ''}. Set the delivery date on the settings page, or it starts with the first real drive.`;
+    // Plain words for the dash: "(SIM=1)" and "1 simulated trip aren't counted" read as a bug to a driver.
+    const n = ex.simulatedTrips + ex.phoneTrips;
+    const why = [ex.simulatedTrips ? 'test drives' : '', ex.phoneTrips ? 'phone trips' : ''].filter(Boolean).join(' and ');
+    message = `No real truck trips yet${n ? ` (${why} don't count)` : ''}. Set the delivery date in Settings, or counting starts with your first real drive.`;
   } else if (start && start > i.today) message = `Counting starts ${start}.`;
 
   return {

@@ -24,7 +24,7 @@ export function WeatherStrip({ s }: { s: State | null }) {
       {w ? (
         <>
           <WIcon icon={w.icon} day={w.isDay} size={26} />
-          <b class="num">{w.tempF ?? '—'}°</b>
+          {w.tempF !== null && <b class="num">{w.tempF}°</b>}
           <span class="num wxhl">H {w.highF ?? '—'}° L {w.lowF ?? '—'}°</span>
           {w.windMph !== null && <span class="num wxwind">{w.windDir ?? ''} {w.windMph} mph</span>}
           {w.stale && <span class="tag dim">{ago(w.fetchedAt)}</span>}

@@ -9,8 +9,17 @@ export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString(undefin
 export const fmtDateTime = (iso: string) => `${fmtDate(iso)} ${fmtTime(iso)}`;
 
 export function fmtDuration(s: number) {
+  // Past two days a stay reads in days ("12 d 0 h"), not "288 h 43 min".
+  if (s >= 48 * 3600) { const d = Math.floor(s / 86_400); return `${d} d ${Math.round((s % 86_400) / 3600)} h`; }
   const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
   return h ? `${h} h ${m} min` : `${m} min`;
+}
+
+/** "5:08 AM – 5:52 AM", with the arrival's date when the span crosses a day (else a 12-day stay reads as 44 minutes). */
+export function fmtSpan(from: string, to: string | null, open = ''): string {
+  const sameDay = new Date(from).toDateString() === (to ? new Date(to) : new Date()).toDateString();
+  const start = sameDay ? fmtTime(from) : fmtDateTime(from);
+  return `${start}${to ? ` – ${fmtTime(to)}` : open}`;
 }
 
 /** ISO -> value for <input type="datetime-local"> in local time. */

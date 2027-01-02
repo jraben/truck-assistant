@@ -168,7 +168,7 @@ describe('goal ledger in SQLite', () => {
     const s = g.goal.summary(new Date(2027, 4, 4));
     expect(s.saved).toBe(0);
     expect(s.startDate).toBeNull();
-    expect(s.message).toMatch(/1 simulated trip \(SIM=1\)/);
+    expect(s.message).toMatch(/test drives don't count/);
     g.db.close();
   });
 

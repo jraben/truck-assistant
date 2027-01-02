@@ -127,6 +127,8 @@ function NextApptCard() {
   const [nav, setNav] = useState(false);
   const a = n?.next ?? null;
   const why = n === null ? 'Asking WOPR…' : !n.configured ? 'WOPR not connected' : !n.online ? 'Calendar offline' : 'Nothing in the next day and a half';
+  // No calendar hooked up: a standing "not connected" card is a setup chore, not something a driver can act on.
+  if (n !== null && !n.configured) return null;
   return (
     <div class="g-npcard g-appt">
       <button type="button" class="g-np" disabled={!a?.location} onClick={() => setNav(true)}
@@ -184,7 +186,8 @@ export function GlassDrive({ s, go }: WP) {
           <Stat label="TRIP" icon="M4 19 9 5M20 19 15 5M12 7v2M12 12v2M12 17v2">{s?.trip ? <>{s.trip.miles.toFixed(1)}<small> mi</small></> : <V v={null} why="No trip yet: it starts when you drive" />}</Stat>
           <Stat label="RANGE" icon="M13 2 4 14h7l-1 8 9-12h-7z">{range === null ? <V v={null} why={whySoc(s)} /> : <>{Math.round(range)}<small> mi</small></>}</Stat>
         </div>
-        <div class="g-fullpack dimtxt num" title={s?.drive?.fullPackWhy ?? 'From your recent real trips'}>{fullPackLine(s?.drive ?? null)}</div>
+        {/* Only once it's known: "not enough driving yet" under the range is noise at a glance (Gauges still says why). */}
+        {s?.drive?.fullPack && <div class="g-fullpack dimtxt num" title="From your recent real trips">{fullPackLine(s.drive)}</div>}
         <NowPlayingCard s={s} go={go} />
         <NextApptCard />
       </section>

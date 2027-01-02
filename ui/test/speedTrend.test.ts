@@ -40,7 +40,7 @@ describe('simple mode rail', () => {
 describe('full pack line', () => {
   it('shows the figure, or says why not: never a made-up number', () => {
     expect(fullPackLine({ fullPack: { mi: 210, miPerKwh: 3.98, basisMi: 604, trips: 31 }, fullPackWhy: null })).toBe('Full pack ≈ 210 mi · last 604 mi');
-    expect(fullPackLine({ fullPack: null, fullPackWhy: 'Not enough real driving yet' })).toMatch(/not enough real driving/);
+    expect(fullPackLine({ fullPack: null, fullPackWhy: 'Not enough real driving yet' })).toMatch(/needs more driving/);
     expect(fullPackLine(null)).toMatch(/not known/);
   });
 });
