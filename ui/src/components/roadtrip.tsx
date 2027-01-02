@@ -104,7 +104,7 @@ function Planner({ s, v, busy, onPlan }: { s: State | null; v: RoadTripView; bus
         </div>
       )}
       <form class="row" onSubmit={(e) => { e.preventDefault(); if (q.trim().length >= 3) void search(); }}>
-        <input class="grow rtinput" type="search" placeholder="Where to? (town, address or place)" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} aria-label="Destination" />
+        <input class="grow rtinput" type="search" placeholder="Where to?" title="A town, address or place" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} aria-label="Destination" />
         <button class="btn" type="submit" disabled={q.trim().length < 3 || planning}>Search</button>
         {hits && <button class="btn" type="button" onClick={() => { setHits(null); setQ(''); }}>Saved places</button>}
       </form>

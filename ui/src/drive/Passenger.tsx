@@ -58,7 +58,7 @@ export function PassengerAsk() {
   return (
     <button type="button" class="pill passenger-ask" onClick={() => askPassenger()} title="Passenger? Tap to use the tablet while driving" aria-label="Passenger? Tap to use the tablet while driving">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="7" r="3" /><path d="M5 20c1-4 4-6 7-6s6 2 7 6" /></svg>
-      Passenger?
+      <span class="passenger-lbl">Passenger?</span>
     </button>
   );
 }

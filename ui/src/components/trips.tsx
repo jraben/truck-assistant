@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { api, settingsStore, useStore, type ImportJob, type Place, type PlaceSuggestion, type Stop, type TimelineItem, type Trip, type TripPoint } from '../lib/brain.ts';
 import { fmtDate, fmtDuration, fmtSpan, fmtTime } from '../lib/fmt.ts';
 import { Card, Modal, V } from './common.tsx';
@@ -57,7 +58,13 @@ export function Trips({ s }: WP) {
   const q = driver ? `driver=${encodeURIComponent(driver)}` : '';
   const load = async () => {
     try {
-      if (tab === 'day') setTimeline((await api<{ items: TimelineItem[] }>(`/api/timeline?date=${day}${q ? `&${q}` : ''}`)).items);
+      if (tab === 'day') {
+        const items = (await api<{ items: TimelineItem[] }>(`/api/timeline?date=${day}${q ? `&${q}` : ''}`)).items;
+        setTimeline(items);
+        // Show the day's latest drive on the map rather than "Pick a trip" (2027-01-02), as the Trips tab does.
+        const trips = items.filter((i) => i.kind === 'trip');
+        if (sel === null && trips.length) setSel(trips[trips.length - 1].id);
+      }
       if (tab === 'trips') { const l = await api<Trip[]>(`/api/trips?limit=100${q ? `&${q}` : ''}`); setList(l); if (sel === null && l.length) setSel(l[0].id); }
       if (tab === 'places') { const [p, g] = await Promise.all([api<Place[]>(`/api/places?${q}`), api<PlaceSuggestion[]>(`/api/places/suggestions?${q}`)]); setPlaces(p); setSugg(g); }
       setErr(null);
@@ -97,16 +104,18 @@ export function Trips({ s }: WP) {
     <div class="trips">
       <Card label="Trips">
         {/* Full-size buttons, not 20 px tags: these get tapped from the driver's seat (2027-01 UI pass). */}
+        {/* Full-size buttons, not 20 px tags: these get tapped from the driver's seat (2027-01 UI pass).
+            The logs and the export sit behind "More" so the list starts two rows higher (2027-01-02). */}
         <div class="row wrap" style="gap:var(--s1)" role="group" aria-label="Show">
           {(['day', 'trips', 'places'] as const).map((t) => <button type="button" class={`btn sm ${tab === t ? 'primary' : ''}`} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === 'day' ? 'Day' : t === 'trips' ? 'Trips' : 'Places'}</button>)}
-        </div>
-        <div class="row wrap" style="gap:var(--s1)" role="group" aria-label="Logs and export">
-          {/* The mileage and maintenance logs (they had their own rail icon) */}
-          <button type="button" class="btn sm" onClick={() => logsStore.set('mileage')}>Mileage</button>
-          <button type="button" class="btn sm" onClick={() => logsStore.set('maintenance')}>Maintenance</button>
-          <button type="button" class="btn sm" title="Simulate a week of your phone's history in the Slate" onClick={() => setWeekSim(true)}>Simulate a week</button>
-          {/* Every drive as a spreadsheet: miles, kWh, cost, drive score (the shown driver's, or everyone's). */}
-          <a class="btn sm" style="text-decoration:none" href={`/api/trips.csv${driver ? `?driver=${encodeURIComponent(driver)}` : ''}`} download title="Download every drive as a spreadsheet (CSV)">Spreadsheet</a>
+          <MoreMenu>
+            {/* The mileage and maintenance logs (they had their own rail icon) */}
+            <button type="button" class="btn sm" onClick={() => logsStore.set('mileage')}>Mileage log</button>
+            <button type="button" class="btn sm" onClick={() => logsStore.set('maintenance')}>Maintenance log</button>
+            {/* Every drive as a spreadsheet: miles, kWh, cost, drive score (the shown driver's, or everyone's). */}
+            <a class="btn sm" style="text-decoration:none" href={`/api/trips.csv${driver ? `?driver=${encodeURIComponent(driver)}` : ''}`} download title="Download every drive as a spreadsheet (CSV)">Spreadsheet</a>
+            <button type="button" class="btn sm" title="Simulate a week of your phone's history in the Slate" onClick={() => setWeekSim(true)}>Simulate a week</button>
+          </MoreMenu>
         </div>
         <div class="row wrap" style="gap:var(--s1)" role="group" aria-label="Whose trips">
           <button type="button" class={`btn sm ${driver === '' ? 'primary' : ''}`} onClick={() => setDriver('')}>Everyone</button>
@@ -165,7 +174,7 @@ export function Trips({ s }: WP) {
       </Card>
       <Card class="route" label={detail ? `${tripTitle(detail)} · ${detail.miles.toFixed(1)} mi` : 'Route'} right={detail && (detail.source === 'phone'
         ? <PhoneTag />
-        : <span class="dimtxt num" style="font-size:var(--fs-caption)">SoC <V v={detail.startSoc?.toFixed(0)} why="Charge level unknown at start" />% → <V v={detail.endSoc?.toFixed(0)} why={detail.endedAt ? 'Charge level unknown at end' : 'Trip in progress'} />%</span>)}>
+        : <span class="dimtxt num" style="font-size:var(--fs-caption)">{/* Only the ends that are known: "74% → —%" read as broken (2027-01-02). */}{detail.startSoc == null && detail.endSoc == null ? null : <>Charge {detail.startSoc != null ? `${detail.startSoc.toFixed(0)}%` : '?'}{detail.endSoc != null ? ` → ${detail.endSoc.toFixed(0)}%` : ''}</>}</span>)}>
         {detail && <ModeSplit t={detail} kwh />}
         {detail?.score && <DriveScoreCard sc={detail.score} />}
         {detail ? <RoutePlot pts={detail.points} /> : <div class="dimtxt">Pick a trip.</div>}
@@ -257,5 +266,23 @@ export function RoutePlot({ pts }: { pts: TripPoint[] }) {
       <circle cx={xs[0]} cy={ys[0]} r={r} fill="var(--ok)" />
       <circle cx={xs[xs.length - 1]} cy={ys[ys.length - 1]} r={r} fill="var(--bad)" />
     </svg>
+  );
+}
+
+/** "More ▾": a small pop-up list of buttons; closes on any tap (inside, once a choice is made, or outside). */
+function MoreMenu({ children }: { children: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  return (
+    <div class="more-menu" ref={ref}>
+      <button type="button" class="btn sm" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>More ▾</button>
+      {open && <div class="more-pop" role="menu" onClick={() => setOpen(false)}>{children}</div>}
+    </div>
   );
 }

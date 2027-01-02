@@ -19,6 +19,6 @@ describe("the tablet's music app", () => {
     const p = sourceById('pandora')!;
     expect(sourceLine(p, null, null, null, m({ pkg: 'com.pandora.android' }))).toBe('On the tablet: Ventura Highway · America');
     expect(sourceLine(p, null, null, null, m({ pkg: 'com.pandora.android', playing: false }))).toBe('Paused: Ventura Highway · America');
-    expect(sourceLine(p, null, null, null, null)).toBe('Opens its app');
+    expect(sourceLine(p, null, null, null, null)).toBe('');
   });
 });

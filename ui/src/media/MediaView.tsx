@@ -70,7 +70,10 @@ export function MediaW({ go }: WP) {
 
 type PhoneNp = Pick<NowPlaying, 'app' | 'title' | 'artist'>;
 
-/** One line under a source tile's name: what it is doing or what it needs. Pure. */
+/**
+ * One line under a source tile's name: what it is doing or what it needs. Pure. '' for the streaming apps
+ * at rest: "Opens its app" on four tiles is said once under the row instead (Jeff 2027-01-02, as on Parked).
+ */
 export function sourceLine(src: Source, ms: MediaStatus | null, phone: PhoneNp | null, playing: string | null, tablet: TabletMedia | null = null): string {
   const onPhone = phonePlaying(src.handOff, phone);
   const what = (t: { title: string | null; artist: string | null }) => [t.title, t.artist].filter(Boolean).join(' · ');
@@ -81,10 +84,10 @@ export function sourceLine(src: Source, ms: MediaStatus | null, phone: PhoneNp |
       const sp = ms?.spotify;
       if (sp?.clientId && sp.connected) return sp.playback?.title ? `${sp.playback.playing ? 'Playing' : 'Paused'}: ${what(sp.playback)}` : `Connected${sp.user ? ` as ${sp.user}` : ''}`;
       if (onPhone) return `On the phone: ${what(onPhone)}`;
-      return sp?.clientId ? 'Sign in on Settings' : 'Opens its app';
+      return sp?.clientId ? 'Sign in on Settings' : '';
     }
     case 'pandora': case 'ytmusic': case 'amazon':
-      return onPhone ? `On the phone: ${what(onPhone)}` : 'Opens its app';
+      return onPhone ? `On the phone: ${what(onPhone)}` : '';
     case 'plex': return !ms ? '' : ms.plex.configured ? (playing === 'plex' ? 'Playing' : 'Your library') : 'Not set up yet';
     case 'radio': return ms?.radio.now ? `Playing ${ms.radio.now.name}` : 'Internet stations';
     case 'fm': return ms?.fm.tuner.state === 'present' ? 'Tuner' : 'Station streams';
@@ -105,10 +108,11 @@ function MediaHome({ pick }: { pick: (t: SourceId) => void }) {
         {SOURCES.map((s) => (
           <button type="button" role="listitem" class={`msrc-tile ${live(s) ? 'sel' : ''}`} onClick={() => pick(s.id)}>
             <img src={s.art} alt="" />
-            <span class="msrc-txt"><b title={s.label}>{s.short ?? s.label}</b><span class="dimtxt">{sourceLine(s, ms, phone, playing, tablet)}</span></span>
+            <span class="msrc-txt"><b title={s.label}>{s.short ?? s.label}</b>{(() => { const l = sourceLine(s, ms, phone, playing, tablet); return l ? <span class="dimtxt">{l}</span> : null; })()}</span>
           </button>
         ))}
       </div>
+      <p class="dimtxt" style="font-size:var(--fs-caption);margin:0">Spotify, Pandora, YT Music and Amazon open their own apps.</p>
       <ShortcutsTab stationTrack={stationTrack} plexTrack={plexTrack} onAllPlex={() => pick('plex')} />
     </div>
   );

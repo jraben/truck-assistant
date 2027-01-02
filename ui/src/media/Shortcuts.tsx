@@ -73,7 +73,7 @@ export function ShortcutsTab({ stationTrack, plexTrack, onAllPlex }: { stationTr
   if (!tiles.length) {
     return (
       <div class="mpane">
-        <div class="dimtxt">Nothing saved yet. This row collects your AM/FM presets, radio favourites (☆), Spotify playlists and Plex playlists here.</div>
+        <div class="dimtxt">Nothing saved yet. Your AM/FM presets, radio favourites (☆), Spotify playlists and Plex playlists will show here.</div>
       </div>
     );
   }

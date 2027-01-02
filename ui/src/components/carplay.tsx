@@ -53,7 +53,7 @@ function Overlay({ cp }: { cp: CarPlayState }) {
       return (
         <div class="cpover">
           <h2>Plug in the CarPlay dongle</h2>
-          <p>{cp.reason === 'the dongle was unplugged' ? 'The dongle was unplugged. ' : ''}No Carlinkit dongle is connected or allowed yet. On the Pi it is found by itself (Chromium policy); here, connect it once.</p>
+          <p>{cp.reason === 'the dongle was unplugged' ? 'The dongle was unplugged. ' : ''}Plug the Carlinkit dongle into a USB port, then tap Connect dongle and allow it once. On the truck's Pi it connects by itself.</p>
           <div class="row wrap"><button class="btn primary" type="button" onClick={() => void carplay.connectDongle()}>Connect dongle</button>{simButton}</div>
         </div>
       );
