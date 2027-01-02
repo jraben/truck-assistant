@@ -970,3 +970,18 @@ body.portal:has(.app), body.truckpage:has(.app) { overflow: hidden; }
 .more-pop { position: absolute; z-index: 30; top: calc(100% + var(--s05)); right: 0; display: grid; gap: var(--s05); padding: var(--s1); min-width: 220px;
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 48px rgb(0 0 0 / .35); }
 .more-pop .btn { justify-content: flex-start; text-align: left; width: 100%; }
+
+/* Phones: relay tiles two across. One per row, six tall tiles pushed the Inverter a long scroll down (2027-01-02). */
+@media (max-width: 600px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1); }
+  .tile { min-height: 112px; padding: var(--s15); }
+  .tile .name { font-size: var(--fs-body); }
+  .tile .invcharge .row { flex-wrap: wrap; gap: 2px var(--s1); }
+  .tile .invfacts { flex-wrap: wrap; }
+}
+
+/* Tap areas (2027-01-02 audit): small tags and links that do something get an invisible 44 px hit area,
+   so they look the same but can be hit from the seat. */
+a.tag, .g-soc, .banner a { position: relative; }
+a.tag::after, .g-soc::after, .banner a::after { content: ''; position: absolute; inset: -12px -6px; }
+a.pill { min-height: 40px; }

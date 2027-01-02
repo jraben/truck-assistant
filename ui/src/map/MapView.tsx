@@ -65,7 +65,8 @@ export function MapPane({ s, go, props }: WP) {
     base.on('tileload', () => setFailed(false));
     base.addTo(m);
     void addOfflineAreas(m, dark);
-    if (!glass) L.control.zoom({ position: 'bottomright' }).addTo(m);
+    // Top right: bottom right put "−" under the version badge and the map credit (2027-01-02).
+    if (!glass) L.control.zoom({ position: 'topright' }).addTo(m);
     m.on('dragstart', () => setFollow(false));
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(el.current);

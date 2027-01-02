@@ -117,7 +117,7 @@ function FaultCodes({ s, locked }: { s: State | null; locked: boolean }) {
         <p class="dimtxt">The truck's codes show here once its OBD reader is fitted. Look up any code below.</p>
       )}
       {locked ? <p class="dimtxt">Park (or say a passenger is using it) to look up a code.</p> : <label class="gfault-in">
-        <input aria-label="Fault code" type="text" inputMode="text" autoCapitalize="characters" maxLength={6} placeholder="P0420" value={q}
+        <input aria-label="Fault code" type="text" inputMode="text" autoCapitalize="characters" maxLength={6} placeholder="Type a code, e.g. P0420" value={q}
           onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
       </label>}
       {m && !locked && (

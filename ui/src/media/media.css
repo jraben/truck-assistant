@@ -37,6 +37,8 @@
   background: color-mix(in srgb, var(--panel) 94%, transparent); border: 2px solid var(--accent); border-radius: var(--radius-lg); padding: var(--s2) var(--s2); display: grid; gap: var(--s1);
   box-shadow: 0 10px 40px color-mix(in srgb, var(--bg) 60%, transparent); }
 .wopr-sub.error { border-color: var(--warn); }
+/* Docked: sit above the dock, not over it. It covered every app tile for the 12 s an error stays up (2027-01-02). */
+.app.docked ~ .wopr-sub, .app.docked .wopr-sub, :root:has(.app.docked) .wopr-sub { left: 24px; bottom: calc(var(--dock, 76px) + 12px + env(safe-area-inset-bottom, 0px)); }
 .wopr-you { font-size: var(--fs-section); color: var(--dim); }
 .wopr-reply { font-family: var(--display); font-size: var(--fs-display-sm); font-weight: 500; line-height: 1.2; }
 
@@ -56,6 +58,7 @@
 .receipt-pill { position: fixed; left: calc(var(--rail) + 16px); bottom: 16px; z-index: 39; background: var(--panel); color: var(--fg); font-family: var(--mono); font-size: var(--fs-body-sm); min-height: 44px; border-color: var(--warn); }
 @media (max-width: 820px) {
   .wopr-sub { left: 12px; right: 12px; }
+  :root:has(.app.docked) .wopr-sub { left: 12px; }
   .receipt-pill { left: 12px; }
   .fmfreq { font-size: 60px; }
 }
