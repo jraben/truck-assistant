@@ -19,7 +19,8 @@ export function fmtDuration(s: number) {
 export function fmtSpan(from: string, to: string | null, open = ''): string {
   const sameDay = new Date(from).toDateString() === (to ? new Date(to) : new Date()).toDateString();
   const start = sameDay ? fmtTime(from) : fmtDateTime(from);
-  return `${start}${to ? ` – ${fmtTime(to)}` : open}`;
+  // Across days the end carries its date too: "Dec 21 5:08 AM – 5:52 AM" read as a 44-minute stop.
+  return `${start}${to ? ` – ${sameDay ? fmtTime(to) : fmtDateTime(to)}` : open}`;
 }
 
 /** ISO -> value for <input type="datetime-local"> in local time. */
