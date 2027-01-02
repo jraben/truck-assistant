@@ -4,6 +4,8 @@ import { powerSummary, useTabletPower } from '../lib/power.ts';
 import { Card, V, whyTruck } from './common.tsx';
 import type { WP } from './drive.tsx';
 import { inverterReadout, isInverter } from '../lib/inverter.ts';
+import { SLATE_APP_PACKAGE, slateAppLink } from '../lib/slateApp.ts';
+import { IS_ANDROID } from '../parked/Parked.tsx';
 
 export function Relays({ s }: WP) {
   const [pending, setPending] = useState<Record<string, { on: boolean; at: number }>>({});
@@ -117,7 +119,22 @@ export function FiveSwitch({ s }: WP) {
         {fs.map((on, i) => <div class={`led ${on ? 'on' : ''}`} title={on === null ? whyTruck(s, 'this circuit') : undefined}>{i + 1}<br />{on === null ? '—' : on ? 'ON' : 'OFF'}</div>)}
       </div>
       <div class="dimtxt" style="font-size:var(--fs-caption)">Sensed from Slate's own switch circuits; this screen never drives them.</div>
+      <SlateAppRow />
     </Card>
+  );
+}
+
+/** Slate's own app, one tap from the Truck screen (lib/slateApp.ts). */
+function SlateAppRow() {
+  const out = SLATE_APP_PACKAGE !== null;
+  return (
+    <div class="row between wrap slateapp">
+      <div>
+        <b>Slate app</b>
+        <div class="dimtxt" style="font-size:var(--fs-caption)">{out ? "Slate's own app: remote climate, charging and locks." : "Slate's own app is on Google Play but not released yet. Check for it here."}</div>
+      </div>
+      <a class="btn" style="text-decoration:none" href={slateAppLink(IS_ANDROID)} target={IS_ANDROID ? undefined : '_blank'} rel="noopener">{out ? 'Open' : 'Check Google Play'}</a>
+    </div>
   );
 }
 
