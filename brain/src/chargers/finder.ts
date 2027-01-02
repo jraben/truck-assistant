@@ -60,7 +60,7 @@ export class ChargerFinder {
     let message: string | null = null;
 
     if (!haveKeys && !entry && !s.keys.googlePlaces) {
-      return { chargers: [], message: 'No charger API keys yet. Add a free NREL AFDC or Open Charge Map key on the settings page (/settings).' };
+      return { chargers: [], message: 'Charger search is off: add a free NREL or Open Charge Map key in Settings.' };
     }
     if (haveKeys && (!entry || Date.now() - entry.at > CACHE_TTL_MS)) {
       try {

@@ -879,7 +879,8 @@ body.portal:has(.app), body.truckpage:has(.app) { overflow: hidden; }
 .dock .pill.health .hico { display: none; }
 .dock .pill.health { gap: 6px; padding: 0 var(--s05); }
 .dock .wxstrip .dimtxt { display: none; }
-.dock .wxstrip:has(.dimtxt)::after { content: '—°'; color: var(--dim); font-weight: 500; }
+/* No weather: leave the spot empty. A bare "—°" next to Drive read as a broken gauge (2027-01 UI pass). */
+.dock .wxstrip:has(.dimtxt) { display: none; }
 /* Leaflet's zoom: round white buttons in a column, like the reference's map controls. */
 :root[data-glass] .leaflet-control-zoom { border: 0 !important; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 16px rgb(0 0 0 / .14); }
 :root[data-glass] .leaflet-control-zoom a { width: 40px !important; height: 40px !important; line-height: 40px !important; border: 0 !important;

@@ -133,6 +133,6 @@ export const simpleRail = (order: string[], simple: boolean): string[] => (simpl
  */
 export function fullPackLine(d: Pick<DriveState, 'fullPack' | 'fullPackWhy'> | null | undefined): string {
   const f = d?.fullPack ?? null;
-  if (!f) return d ? 'Full pack: not enough real driving yet' : 'Full pack: not known yet';
+  if (!f) return d ? 'Full pack: needs more driving' : 'Full pack: not known yet';
   return `Full pack ≈ ${f.mi} mi · last ${f.basisMi} mi`;
 }

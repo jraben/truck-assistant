@@ -68,7 +68,7 @@ function Tires({ s }: { s: State | null }) {
   };
   return (
     <div class="gtile gtires">
-      <span class="gtile-lbl">Tyres</span>
+      <span class="gtile-lbl">Tires</span>
       <div class="gtires-grid">{wheel('fl', 'FL')}{wheel('fr', 'FR')}{wheel('rl', 'RL')}{wheel('rr', 'RR')}</div>
     </div>
   );
@@ -113,10 +113,8 @@ function FaultCodes({ s, locked }: { s: State | null; locked: boolean }) {
     <div class="gcard gfaults">
       <div class="row between"><h2 class="sect">Fault codes</h2>{tag}</div>
       {tc ? <TruckCodes s={s} locked={locked} /> : (
-        <p class="dimtxt">
-          No OBD reader connected: the truck box's reader (RIB-1186) isn't fitted yet, so the Slate's own codes can't be read.
-          When it is, they show up on this card in plain English. Until then, type a code from any car's reader.
-        </p>
+        // One line: the ticket number and the wiring story belong on the board, not on a dash glance.
+        <p class="dimtxt">The truck's codes show here once its OBD reader is fitted. Look up any code below.</p>
       )}
       {locked ? <p class="dimtxt">Park (or say a passenger is using it) to look up a code.</p> : <label class="gfault-in">
         <input aria-label="Fault code" type="text" inputMode="text" autoCapitalize="characters" maxLength={6} placeholder="P0420" value={q}
@@ -154,7 +152,7 @@ export function Gauges({ s }: WP) {
           sub={batteryWords(v12)} why={whyTruck(s, 'the 12V battery')} />
       </div>
       <div class="gtiles">
-        <Tile label="Charge" tone={socTone(soc)} sub={<>{range !== null && <span>{Math.round(range)} mi range · </span>}<span title={s?.drive?.fullPackWhy ?? undefined}>{fullPackLine(s?.drive)}</span></>}>
+        <Tile label="Charge" tone={socTone(soc)} sub={<>{range !== null && <span>{Math.round(range)} mi range</span>}{s?.drive?.fullPack && <span> · {fullPackLine(s.drive)}</span>}</>}>
           <V v={soc === null ? null : `${Math.round(soc)}%`} why={whySoc(s)} />
         </Tile>
         <Tile label="Cabin">

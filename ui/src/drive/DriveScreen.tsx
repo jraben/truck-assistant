@@ -131,7 +131,7 @@ function HeroZone({ s, go }: { s: State | null; go: WP['go'] }) {
             {(['auto', 'city', 'highway'] as const).map((m) => <button type="button" aria-pressed={(d?.override ?? 'auto') === m} onClick={() => void setMode(m)}>{m === 'auto' ? 'Auto' : m === 'city' ? 'City' : 'Hwy'}</button>)}
           </div>
           <div class="otherrange dimmable num">{MODE_LABEL[other]} <b>{d?.range[other] ?? '—'}</b> mi</div>
-          <div class="otherrange dimmable num" title={d?.fullPackWhy ?? 'From your recent real trips'}>{fullPackLine(d)}</div>
+          {d?.fullPack && <div class="otherrange dimmable num" title="From your recent real trips">{fullPackLine(d)}</div>}
         </div>
       </div>
       <button type="button" class="herotruck" onClick={() => go('charge')} title={soc === null ? whySoc(s) : 'Charging and the charge level'}>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, settingsStore, useStore, type ImportJob, type Place, type PlaceSuggestion, type Stop, type TimelineItem, type Trip, type TripPoint } from '../lib/brain.ts';
-import { fmtDate, fmtDuration, fmtTime } from '../lib/fmt.ts';
+import { fmtDate, fmtDuration, fmtSpan, fmtTime } from '../lib/fmt.ts';
 import { Card, Modal, V } from './common.tsx';
 import type { WP } from './drive.tsx';
 import { DrivingLock, ModeSplit } from '../drive/Lock.tsx';
@@ -95,17 +95,19 @@ export function Trips({ s }: WP) {
   return (
     <DrivingLock what="list" summary={s?.trip ? <>This trip: <b class="num">{s.trip.miles.toFixed(1)} mi</b></> : null}>
     <div class="trips">
-      <Card label="Trips" right={
-        // Wraps instead of running off the card: WEEK used to be cut in half on the tablet.
-        <div class="row wrap" style="gap:var(--s05);justify-content:flex-end;min-width:0">
-          {(['day', 'trips', 'places'] as const).map((t) => <button type="button" class={`tag ${tab === t ? 'accent' : 'dim'}`} onClick={() => setTab(t)}>{t.toUpperCase()}</button>)}
+      <Card label="Trips">
+        {/* Full-size buttons, not 20 px tags: these get tapped from the driver's seat (2027-01 UI pass). */}
+        <div class="row wrap" style="gap:var(--s1)" role="group" aria-label="Show">
+          {(['day', 'trips', 'places'] as const).map((t) => <button type="button" class={`btn sm ${tab === t ? 'primary' : ''}`} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === 'day' ? 'Day' : t === 'trips' ? 'Trips' : 'Places'}</button>)}
+        </div>
+        <div class="row wrap" style="gap:var(--s1)" role="group" aria-label="Logs and export">
           {/* The mileage and maintenance logs (they had their own rail icon) */}
-          <button type="button" class="tag dim" onClick={() => logsStore.set('mileage')}>MILEAGE</button>
-          <button type="button" class="tag dim" onClick={() => logsStore.set('maintenance')}>MAINTENANCE</button>
-          <button type="button" class="tag dim" title="Simulate a week of your phone's history in the Slate" onClick={() => setWeekSim(true)}>WEEK</button>
+          <button type="button" class="btn sm" onClick={() => logsStore.set('mileage')}>Mileage</button>
+          <button type="button" class="btn sm" onClick={() => logsStore.set('maintenance')}>Maintenance</button>
+          <button type="button" class="btn sm" title="Simulate a week of your phone's history in the Slate" onClick={() => setWeekSim(true)}>Simulate a week</button>
           {/* Every drive as a spreadsheet: miles, kWh, cost, drive score (the shown driver's, or everyone's). */}
-          <a class="tag dim" style="text-decoration:none" href={`/api/trips.csv${driver ? `?driver=${encodeURIComponent(driver)}` : ''}`} download title="Download every drive as a spreadsheet (CSV)">SPREADSHEET</a>
-        </div>}>
+          <a class="btn sm" style="text-decoration:none" href={`/api/trips.csv${driver ? `?driver=${encodeURIComponent(driver)}` : ''}`} download title="Download every drive as a spreadsheet (CSV)">Spreadsheet</a>
+        </div>
         <div class="row wrap" style="gap:var(--s1)" role="group" aria-label="Whose trips">
           <button type="button" class={`btn sm ${driver === '' ? 'primary' : ''}`} onClick={() => setDriver('')}>Everyone</button>
           {drivers.filter((d) => !d.guest).map((d) => <button type="button" class={`btn sm ${driver === d.id ? 'primary' : ''}`} onClick={() => setDriver(d.id)}>{d.name}</button>)}
@@ -191,7 +193,7 @@ function StopRow({ st, onName }: { st: Stop; onName: () => void }) {
         {!named && <button class="btn sm" type="button" onClick={onName}>Name it</button>}
       </div>
       <div class="row wrap dimtxt" style="font-size:var(--fs-body-sm)">
-        <span>{fmtTime(st.arrivedAt)}{st.departedAt ? ` – ${fmtTime(st.departedAt)}` : st.source === 'truck' ? ' – now' : ''}</span>
+        <span>{fmtSpan(st.arrivedAt, st.departedAt, st.source === 'truck' ? ' – now' : '')}</span>
         <span>{fmtDuration(st.durationS)}</span>
         {st.source === 'phone' && <span class="tag dim">phone</span>}
       </div>
