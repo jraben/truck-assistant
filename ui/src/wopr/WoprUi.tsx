@@ -43,7 +43,7 @@ export function WoprSubtitle() {
   if ((!v.you && !v.reply && !v.error && v.phase !== 'listening') || stale) return null;
   return (
     <div class={`wopr-sub ${v.phase}`} role="status" aria-live="polite" onClick={() => (busy ? undefined : voice.dismiss())}>
-      <div class="row between"><span class="lbl">WOPR · {PHASE[v.phase]}{v.searching ? ' · searching the web' : ''}</span>{busy && <button class="btn sm" type="button" onClick={(e) => { e.stopPropagation(); voice.cancel(); }}>Stop</button>}</div>
+      <div class="row between"><span class="lbl">{['WOPR', PHASE[v.phase], v.searching ? 'searching the web' : ''].filter(Boolean).join(' · ')}</span>{busy && <button class="btn sm" type="button" onClick={(e) => { e.stopPropagation(); voice.cancel(); }}>Stop</button>}</div>
       {v.phase === 'listening' && !v.you && <div class="wopr-you dimtxt">Go ahead… (tap again when done)</div>}
       {v.you && <div class="wopr-you">“{v.you}”</div>}
       {v.reply && <div class="wopr-reply">{v.reply}</div>}
