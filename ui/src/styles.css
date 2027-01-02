@@ -985,3 +985,6 @@ body.portal:has(.app), body.truckpage:has(.app) { overflow: hidden; }
 a.tag, .g-soc, .banner a { position: relative; }
 a.tag::after, .g-soc::after, .banner a::after { content: ''; position: absolute; inset: -12px -6px; }
 a.pill { min-height: 40px; }
+
+/* Truck > Five Switch: the Slate app row (2027-01-02) */
+.slateapp { margin-top: var(--s1); padding-top: var(--s15); border-top: 1px solid var(--line); gap: var(--s1); align-items: center; }
