@@ -7,9 +7,9 @@
 // while moving are dimmed, the map never asks for anything.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { State } from '../../../brain/src/types.ts';
+import type { State, Trip } from '../../../brain/src/types.ts';
 import { V, whyGps, whySoc } from '../components/common.tsx';
-import { useStore } from '../lib/brain.ts';
+import { api, useStore } from '../lib/brain.ts';
 import { playerStore } from '../media/player.ts';
 import { PlayerControls } from '../media/MediaView.tsx';
 import type { WP } from '../components/drive.tsx';
@@ -97,6 +97,18 @@ function BatteryIcon({ pct }: { pct: number | null }) {
   );
 }
 
+/** The last finished truck trip's miles, for the TRIP tile while parked (Jeff 2027-01-02); refetched when a trip ends. */
+function useLastTripMiles(active: number | null): number | null {
+  const [mi, setMi] = useState<number | null>(null);
+  useEffect(() => {
+    if (active !== null) return;
+    let alive = true;
+    api<Trip[]>('/api/trips?limit=1&source=truck').then((l) => { if (alive) setMi(l[0]?.endedAt ? l[0].miles : null); }, () => {});
+    return () => { alive = false; };
+  }, [active]);
+  return mi;
+}
+
 function Stat({ label, icon, children }: { label: string; icon: string; children: ComponentChildren }) {
   return (
     <div class="g-stat">
@@ -166,6 +178,7 @@ export function GlassDrive({ s, go }: WP) {
   const over = overLimit(mph, limit, dd);
   const bar = speedBar(mph, limit, over);
   const moving = (mph ?? 0) >= 3 || !!s?.drive?.lockout.locked;
+  const lastMi = useLastTripMiles(s?.trip?.id ?? null);
   const soc = s?.soc ?? null;
   const range = s?.drive?.range.current ?? s?.rangeMi ?? null;
   // Until the CAN bus is wired only reverse is known: otherwise D while moving, P while stopped with the power on.
@@ -183,9 +196,10 @@ export function GlassDrive({ s, go }: WP) {
           </span>
           <span class="g-topr">
           {s?.gps?.headingDeg != null && <span class="g-head" aria-label={`Heading ${compassPoint(s.gps.headingDeg)}`}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style={{ transform: `rotate(${s.gps.headingDeg}deg)` }}><path d="M6 1 10 11 6 8.5 2 11z" /></svg>{compassPoint(s.gps.headingDeg)}</span>}
-          <button type="button" class="g-soc" onClick={() => go('charge')} aria-label={`Charge ${soc === null ? 'unknown' : `${Math.round(soc)}%`}`}>
+          {/* Parked, the charge card under the truck shows it: no second copy up here (Jeff 2027-01-02). */}
+          {moving && <button type="button" class="g-soc" onClick={() => go('charge')} aria-label={`Charge ${soc === null ? 'unknown' : `${Math.round(soc)}%`}`}>
             <span class="num"><V v={soc === null ? null : `${Math.round(soc)}%`} why={whySoc(s)} /></span><BatteryIcon pct={soc} />
-          </button>
+          </button>}
           </span>
         </div>
         <div class="g-speed">
@@ -199,7 +213,7 @@ export function GlassDrive({ s, go }: WP) {
           {moving ? <div class="g-caption">MY TRUCK</div> : <ParkedCharge s={s} soc={soc} go={go} />}
         </div>
         <div class="g-stats">
-          <Stat label="TRIP" icon="M4 19 9 5M20 19 15 5M12 7v2M12 12v2M12 17v2">{s?.trip ? <>{s.trip.miles.toFixed(1)}<small> mi</small></> : <V v={null} why="No trip yet: it starts when you drive" />}</Stat>
+          <Stat label={s?.trip || lastMi === null ? 'TRIP' : 'LAST TRIP'} icon="M4 19 9 5M20 19 15 5M12 7v2M12 12v2M12 17v2">{s?.trip ? <>{s.trip.miles.toFixed(1)}<small> mi</small></> : lastMi !== null ? <>{lastMi.toFixed(1)}<small> mi</small></> : <V v={null} why="No trip yet: it starts when you drive" />}</Stat>
           <Stat label="RANGE" icon="M13 2 4 14h7l-1 8 9-12h-7z">{range === null ? <V v={null} why={whySoc(s)} /> : <>{Math.round(range)}<small> mi</small></>}</Stat>
         </div>
         {/* Only once it's known: "not enough driving yet" under the range is noise at a glance (Gauges still says why). */}
