@@ -380,7 +380,7 @@ export function SettingsApp({ embedded = false }: { embedded?: boolean } = {}) {
         <VehicleSection value={draft.vehicle} packKwh={draft.packKwh} onChange={(v) => set('vehicle', v)} />
       </Section>
 
-      <Section id="truck-basics" keywords="battery pack range efficiency home location gps tablet sleep screen who's driving" title="Truck" help="These settings are the truck's, whoever is driving.">
+      <Section id="truck-basics" keywords="battery pack range efficiency home location gps tablet sleep screen who's driving" title="Battery, range & home" help="Pack size, efficiency (how range is worked out), home location and the tablet's sleep: the truck's, whoever is driving.">
         <div class="fields form">
           <label class="f"><span>Truck id (MQTT prefix)</span><input type="text" value={draft.truckId} onInput={(e) => set('truckId', (e.target as HTMLInputElement).value)} /></label>
           <label class="f"><span>Usable pack kWh</span><input type="number" step="0.1" value={draft.packKwh} onInput={(e) => set('packKwh', num((e.target as HTMLInputElement).value))} /></label>

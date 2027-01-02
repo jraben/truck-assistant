@@ -311,7 +311,8 @@ function SkyCard() {
   return (
     <div class="sky">
       <div class="lbl">Space station passes (next 24 hours)</div>
-      {err && <div class="dimtxt">{err}</div>}
+      {/* Not the raw error ("fetch failed"): the usual cause is no signal at camp (2027-01-02). */}
+      {err && <div class="dimtxt" title={err}>Couldn't get the pass times: they need a signal. Try again once you have one.</div>}
       {passes && !passes.length && <div class="dimtxt">No passes above 10° in the next day.</div>}
       {passes?.map((p) => (
         <div class={`skypass ${p.visible ? 'vis' : ''}`}>
@@ -368,6 +369,13 @@ function TowTab() {
           {m.trailers.map((t) => <button class={`btn ${active?.id === t.id ? 'primary' : ''}`} type="button" onClick={() => { void patch({ activeTrailer: t.id }); setChecked(new Set()); }}>{t.name}</button>)}
           <button class="btn" type="button" onClick={() => setEdit({ id: `t${Date.now().toString(36)}`, name: '', lengthFt: null, weightLb: null, brakeGain: null, notes: null, service: [{ name: 'Wheel bearings', everyMonths: 12, lastDone: null }, { name: 'Tires', everyMonths: 60, lastDone: null }] })}>+ Trailer</button>
         </div>
+        {!active && (
+          <div class="dimtxt">
+            {m.trailers.length
+              ? 'Pick the trailer you are towing to see its length, weight, brake gain and service dates.'
+              : 'Add a trailer once to keep its length, weight, brake gain and service dates here. The hookup checklist works with or without one.'}
+          </div>
+        )}
         {active && (
           <>
             <div class="row wrap"><b style="font-size:var(--fs-title)">{active.name}</b><span class="dimtxt">{[active.lengthFt && `${active.lengthFt} ft`, active.weightLb && `${active.weightLb.toLocaleString()} lb`, active.brakeGain && `brake gain ${active.brakeGain}`].filter(Boolean).join(' · ')}</span><button class="btn sm" type="button" onClick={() => setEdit(active)}>Edit</button></div>
