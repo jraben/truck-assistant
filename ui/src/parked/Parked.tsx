@@ -128,10 +128,12 @@ function AppTiles({ kind }: { kind: 'video' | 'games' }) {
         {r.apps.filter((a) => a.kind === kind).map((a) => (
           <button type="button" class={`app-tile app-${a.id}`} disabled={!a.available} onClick={() => void launch(a.id)} title={a.note ?? a.label}>
             <b>{a.label}</b>
-            <span class="dimtxt">{!a.available ? (a.native ? `Install ${a.native} on the Pi` : '') : a.note ?? (IS_ANDROID ? 'Opens the app' : r.onScreen ? 'Opens full screen' : 'Opens in a new tab')}</span>
+            {/* Only what's particular to this app; how they all open is said once, under the grid (Jeff 2027-01-02). */}
+            {(!a.available || a.note) && <span class="dimtxt">{!a.available ? (a.native ? `Install ${a.native} on the Pi` : '') : a.note}</span>}
           </button>
         ))}
       </div>
+      <p class="dimtxt" style="font-size:var(--fs-caption);margin:0">{IS_ANDROID ? 'Each opens its app.' : r.onScreen ? 'Each opens full screen.' : 'Each opens in a new tab.'}</p>
     </>
   );
 }
