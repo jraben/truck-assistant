@@ -891,6 +891,10 @@ body.portal:has(.app), body.truckpage:has(.app) { overflow: hidden; }
 .app.docked.on-drive > .stage { padding: 0; }
 .app.docked.on-drive > .stage .grid { gap: 0; padding: 0; }
 .rail.dockrail .slot.allapps { position: relative; --tile: #3a3a3c; }
+/* Dock folders (2027-01-02): a dark tile with the folder's glyph; lit when the screen showing is inside it. */
+.rail.dockrail .slot.folder { position: relative; --tile: #2c2c2e; }
+.rail.dockrail .slot.folder > button { box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 18%, transparent); }
+.folder-pop { grid-template-columns: repeat(3, 84px); }
 .rail.dockrail .slot.allapps > button svg { fill: #fff; stroke: none; }
 .allapps-pop { position: fixed; bottom: calc(var(--dock, 76px) + 8px); left: 50%; transform: translateX(-50%); z-index: 70;
   display: grid; grid-template-columns: repeat(4, 84px); gap: var(--s2) var(--s1); padding: var(--s2); border-radius: 22px;
@@ -951,3 +955,7 @@ body.portal:has(.app), body.truckpage:has(.app) { overflow: hidden; }
 .dscore-n.ok b { color: var(--ok); } .dscore-n.warn b { color: var(--warn); } .dscore-n.bad b { color: var(--bad); }
 .dscore-body { min-width: 0; display: grid; gap: var(--s05); }
 .dscore-tips { margin: 0; padding-left: 1.1em; font-size: var(--fs-body-sm); line-height: 1.35; }
+
+/* Charge level, read-only until "Adjust" (2027-01-02 UI pass). */
+.socbar { position: relative; height: 10px; border-radius: 5px; background: var(--panel-2); overflow: hidden; }
+.socbar i { position: absolute; inset: 0 auto 0 0; background: var(--ok); border-radius: 5px; }
