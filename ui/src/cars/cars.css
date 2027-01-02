@@ -22,7 +22,12 @@
 .fc-code { display: grid; grid-template-columns: auto auto 1fr; gap: 2px var(--s1); align-items: baseline; font-size: var(--fs-body-sm); }
 .fc-code small { grid-column: 1 / -1; }
 .fc-actions { display: flex; gap: var(--s1); }
-.fc-setup { max-width: 560px; display: grid; gap: var(--s15); }
+/* Not set up: one centred card like House's "Connect Home Assistant", not a half-screen button
+   (the grid used to stretch its rows, 2027-01-02 UI pass). */
+.family:has(> .fc-setup) { grid-template-columns: 1fr; }
+.fc-setup { display: grid; gap: var(--s15); align-content: center; justify-items: center; text-align: center; }
+.fc-setup p { max-width: 560px; margin: 0; color: var(--dim); }
+.fc-setup .btn { justify-self: center; }
 .fc-pin { position: relative; width: max-content; transform: translate(-50%, calc(-100% - 6px)); white-space: nowrap; padding: 4px 10px; border-radius: 999px; font: 600 12px var(--body); color: #fff; background: var(--ok); box-shadow: 0 4px 12px rgb(0 0 0 / .3); }
 .fc-pin.go { background: var(--accent); } .fc-pin.bad { background: var(--bad); }
 .fc-pin::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
