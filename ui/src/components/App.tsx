@@ -193,7 +193,8 @@ export function App({ page }: { page?: AppPage } = {}) {
   // driver opens at speed stay on the dock; the truck's own screens and the house/family ones fold away.
   const folders: RailFolder[] = [
     { id: 'folder-truck', label: 'Truck', icon: <Ico d={TRUCK_ICON} />, ids: ['control', 'cams', 'parked', 'trips', 'traffic', '@settings'] },
-    { id: 'folder-home', label: 'Home', icon: <Ico d={ICONS.home} />, ids: ['home', 'family'] },
+    // "Family", not "Home": "Home" read as the Drive home screen (Jeff 2027-01-02, "fix home naming").
+    { id: 'folder-family', label: 'Family', icon: <Ico d={ICONS.family ?? ICONS.home} />, ids: ['home', 'family'] },
   ];
   const byId = new Map(entries.map((e) => [e.id, e]));
   // The driver's profile always sits last on the rail, whatever order the rest are dragged into.
