@@ -121,6 +121,22 @@ function NowPlayingCard({ s, go }: { s: State | null; go: WP['go'] }) {
   );
 }
 
+/**
+ * Parked: the truck picture shrinks and the space goes to the charge (Jeff 2027-01-02): a bar to 100% with the
+ * 80% mark, and the wall charger's power when it's charging at home. Tap for the Charge screen.
+ */
+function ParkedCharge({ s, soc, go }: { s: State | null; soc: number | null; go: (id: string) => void }) {
+  const cp = s?.chargePeak ?? null;
+  const kw = cp?.charging && cp.powerKw !== null ? Math.round(cp.powerKw * 10) / 10 : null;
+  const line = kw !== null ? `Charging · ${kw} kW` : cp?.charging === false && cp.atHome ? 'Home · not charging' : null;
+  return (
+    <button type="button" class="g-parkcharge" onClick={() => go('charge')} aria-label={`Charge ${soc === null ? 'unknown' : `${Math.round(soc)}%`}${line ? `, ${line}` : ''}`}>
+      <span class="row between"><b class="num">{soc === null ? '—' : `${Math.round(soc)}%`}</b>{line && <span class={`dimtxt ${kw !== null ? 'ok' : ''}`}>{line}</span>}</span>
+      <span class="g-parkbar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, soc ?? 0))}%` }} /><em /></span>
+    </button>
+  );
+}
+
 /** The next calendar appointment under what's playing (moved here from Media, Jeff 2026-12-21); tap to navigate. */
 function NextApptCard() {
   const n = useNext();
@@ -179,8 +195,8 @@ export function GlassDrive({ s, go }: WP) {
         <div class={`g-bar ${bar.tone}`} role="img" aria-label={limit ? `Speed against the ${limit} mph limit` : 'Speed'}><i style={{ width: `${Math.round(bar.fill * 100)}%` }} />{limit !== null && <em style={{ left: `${100 / 1.25}%` }} />}</div>
         <div class="g-barlbl"><span class="num">{kw !== null && kw > 0 ? `${kw} KW` : '0 KW'}</span><span>{limit !== null ? `LIMIT ${limit}` : moving ? '' : 'IDLE'}</span></div>
         <div class="g-truck">
-          {moving ? <ChaseView s={s} limit={limit} /> : <div class="g-side"><TruckSide t={t} id="glass-side" /></div>}
-          <div class="g-caption">MY TRUCK</div>
+          {moving ? <ChaseView s={s} limit={limit} /> : <div class="g-side parked"><TruckSide t={t} id="glass-side" /></div>}
+          {moving ? <div class="g-caption">MY TRUCK</div> : <ParkedCharge s={s} soc={soc} go={go} />}
         </div>
         <div class="g-stats">
           <Stat label="TRIP" icon="M4 19 9 5M20 19 15 5M12 7v2M12 12v2M12 17v2">{s?.trip ? <>{s.trip.miles.toFixed(1)}<small> mi</small></> : <V v={null} why="No trip yet: it starts when you drive" />}</Stat>

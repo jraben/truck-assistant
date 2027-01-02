@@ -27,7 +27,7 @@ import { LogsPanel } from '../ops/OpsSettings.tsx';
 import { DueCard } from '../ops/Maintenance.tsx';
 import { SetupOverlay } from '../ops/Wizard.tsx';
 import { TestPanel, useSimAvailable } from '../sim/TestPanel.tsx';
-import { Rail, type RailEntry } from './Rail.tsx';
+import { Rail, type RailFolder, type RailEntry } from './Rail.tsx';
 import { VersionBar } from './VersionBar.tsx';
 import { AskHost } from './Ask.tsx';
 import { AlertBanner } from './AlertBanner.tsx';
@@ -189,6 +189,13 @@ export function App({ page }: { page?: AppPage } = {}) {
     // The Truck page (/truck) is for phones; it gets a rail spot only while it is the page showing.
     ...(page?.id === '@truck' ? [{ id: '@truck', label: 'Truck', icon: <Ico d={TRUCK_ICON} />, href: '/truck', current: true }] : []),
   ];
+  // The dock's folders (Jeff 2027-01-02: "use less if possible, or folders with a pop up menu"): the screens a
+  // driver opens at speed stay on the dock; the truck's own screens and the house/family ones fold away.
+  const folders: RailFolder[] = [
+    { id: 'folder-truck', label: 'Truck', icon: <Ico d={TRUCK_ICON} />, ids: ['control', 'cams', 'parked', 'trips', 'traffic', '@settings'] },
+    // "Family", not "Home": "Home" read as the Drive home screen (Jeff 2027-01-02, "fix home naming").
+    { id: 'folder-family', label: 'Family', icon: <Ico d={ICONS.family ?? ICONS.home} />, ids: ['home', 'family'] },
+  ];
   const byId = new Map(entries.map((e) => [e.id, e]));
   // The driver's profile always sits last on the rail, whatever order the rest are dragged into.
   const order = pinLast(mergeOrder(pickOrder({ driver: driver?.id ?? null, driverOrder: driver?.railOrder ?? null, draft, cache }), entries.map((e) => e.id)), '@driver');
@@ -224,7 +231,7 @@ export function App({ page }: { page?: AppPage } = {}) {
   // Simple mode (this driver's Settings › Drive): only the essential screens, and no rearranging a list that hides the rest.
   const simple = !!driverDrive(driver).simple;
   const railEl = (
-    <Rail entries={simpleRail(order, simple).filter((id) => !(docked && (id === 'drive' || id === 'map'))).map((id) => byId.get(id)!)} editing={editing && !simple} onEdit={(on) => setEditing(on && !simple)} onReorder={(next) => reorder(docked ? [...order.filter((id) => id === 'drive' || id === 'map'), ...next] : next)}
+    <Rail folders={docked && !simple ? folders : undefined} entries={simpleRail(order, simple).filter((id) => !(docked && (id === 'drive' || id === 'map'))).map((id) => byId.get(id)!)} editing={editing && !simple} onEdit={(on) => setEditing(on && !simple)} onReorder={(next) => reorder(docked ? [...order.filter((id) => id === 'drive' || id === 'map'), ...next] : next)}
       locked={!!s?.drive?.lockout.bigTargets} horizontal={docked}
       parkLocked={!!s?.drive?.lockout.locked && !s.drive.lockout.passenger} onParkLocked={askPassengerThen} />
   );

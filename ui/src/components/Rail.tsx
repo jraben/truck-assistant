@@ -26,6 +26,32 @@ export type RailEntry = {
   parkOnly?: boolean;
 };
 
+/** A dock folder: one tile that opens a pop-up of the screens in it (Jeff 2027-01-02: fewer dock icons). */
+export type RailFolder = { id: string; label: string; icon: ComponentChildren; ids: string[] };
+
+/**
+ * The dock's tiles with folders folded in: each folder takes the place of its first member in the driver's
+ * order, members move into it, and a folder with one member is just that member. Pure.
+ */
+export function foldEntries(all: RailEntry[], folders: RailFolder[]): (RailEntry | { folder: RailFolder; members: RailEntry[] })[] {
+  const owner = new Map<string, RailFolder>();
+  for (const f of folders) for (const id of f.ids) if (!owner.has(id)) owner.set(id, f);
+  const members = new Map<string, RailEntry[]>();
+  for (const e of all) { const f = owner.get(e.id); if (f) members.set(f.id, [...(members.get(f.id) ?? []), e]); }
+  const out: (RailEntry | { folder: RailFolder; members: RailEntry[] })[] = [];
+  const placed = new Set<string>();
+  for (const e of all) {
+    const f = owner.get(e.id);
+    if (!f) { out.push(e); continue; }
+    const m = members.get(f.id)!;
+    if (m.length === 1) { out.push(e); continue; }
+    if (placed.has(f.id)) continue;
+    placed.add(f.id);
+    out.push({ folder: f, members: m });
+  }
+  return out;
+}
+
 const HOLD_MS = 500;
 /** Further than this before the hold fires and it's a scroll or a slide, not a hold. */
 const SLOP_PX = 10;
@@ -33,8 +59,10 @@ const EDGE_PX = 36;
 
 type Gesture = { id: string; pid: number; x: number; y: number; timer: number; dragging: boolean };
 
-export function Rail({ entries: all, editing, onEdit, onReorder, locked, parkLocked, onParkLocked, horizontal, maxTiles }: {
+export function Rail({ entries: all, editing, onEdit, onReorder, locked, parkLocked, onParkLocked, horizontal, maxTiles, folders }: {
   entries: RailEntry[];
+  /** Dock only, outside rearranging: these screens sit in folder tiles with a pop-up (rearranging shows them all). */
+  folders?: RailFolder[];
   /** The GlassDash dock: one row of app tiles along the bottom instead of the left column. */
   horizontal?: boolean;
   /** Dock only: this many tiles, then an "All apps" grid holding the rest (arranging shows them all). */
@@ -49,6 +77,15 @@ export function Rail({ entries: all, editing, onEdit, onReorder, locked, parkLoc
   onReorder: (order: string[]) => void;
 }) {
   const [more, setMore] = useState(false);
+  const [openFolder, setOpenFolder] = useState<string | null>(null);
+  // A tap anywhere outside an open folder closes it.
+  useEffect(() => {
+    if (!openFolder) return;
+    const off = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.(`[data-id="${openFolder}"]`)) setOpenFolder(null); };
+    document.addEventListener('pointerdown', off, true);
+    return () => document.removeEventListener('pointerdown', off, true);
+  }, [openFolder]);
+  useEffect(() => { if (editing) setOpenFolder(null); }, [editing]);
   const cut = !editing && horizontal && maxTiles && all.length > maxTiles + 1;
   const pinned = all.filter((e) => e.id === '@driver');
   const rest = all.filter((e) => e.id !== '@driver');
@@ -166,7 +203,31 @@ export function Rail({ entries: all, editing, onEdit, onReorder, locked, parkLoc
       onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={() => { if (g.current?.dragging) end(); }}
       onContextMenu={(e) => e.preventDefault()}
       onClickCapture={(e) => { if (editing || swallowClick.current) { e.preventDefault(); e.stopPropagation(); swallowClick.current = false; } }}>
-      {entries.map((x) => {
+      {(horizontal && folders && !editing ? foldEntries(entries, folders) : entries).map((x) => {
+        if ('folder' in x) {
+          const { folder: f, members } = x;
+          const on = members.some((m) => m.current);
+          const open = openFolder === f.id;
+          return (
+            <div key={f.id} class={`slot folder ${on ? 'on' : ''}`} data-id={f.id}>
+              <button type="button" aria-label={`${f.label}: ${members.map((m) => m.short ?? m.label).join(', ')}`} aria-haspopup="menu" aria-expanded={open}
+                onClick={() => setOpenFolder(open ? null : f.id)}>{f.icon}<span class="rl" aria-hidden="true">{f.label}</span></button>
+              {open && (
+                <div class="allapps-pop folder-pop" role="menu" aria-label={f.label} onClick={() => setOpenFolder(null)}>
+                  {members.map((m) => {
+                    const go = () => { if (m.href && !m.href.startsWith('#')) window.location.href = m.href; else m.onTap?.(); };
+                    return (
+                      <div class={`slot ${m.current ? 'on' : ''} ${m.parkOnly ? 'park-only' : ''}`} data-id={m.id}>
+                        <button type="button" role="menuitem" aria-label={m.label} onClick={() => { if (m.parkOnly && parkLocked && onParkLocked) onParkLocked(go); else go(); }}>{m.icon}</button>
+                        <span class="allapps-lbl">{m.short ?? m.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        }
         const common = {
           'aria-label': x.label, title: editing ? `${x.label}: drag to move` : x.label,
           class: `${x.cls ?? ''}`, 'aria-current': x.current && x.href ? 'page' as const : undefined,
