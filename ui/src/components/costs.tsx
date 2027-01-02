@@ -25,11 +25,12 @@ export function CostSummary({ s }: WP) {
   const cur: ChargeSummary | undefined = view === 'month' ? byKey.get(monthKey()) : c.years.find((y) => y.period === String(new Date().getFullYear()));
   const saved = cur && cur.gasEquivalent !== null ? cur.gasEquivalent - cur.cost : null;
   return (
-    <Card label={view === 'month' ? 'Charging this month' : 'Charging this year'} right={
-      <div class="row" style="gap:var(--s05)">
-        <button type="button" class={`tag ${view === 'month' ? 'accent' : 'dim'}`} onClick={() => setView('month')}>MONTH</button>
-        <button type="button" class={`tag ${view === 'year' ? 'accent' : 'dim'}`} onClick={() => setView('year')}>YEAR</button>
-        <a class="tag dim" href="/api/charges.csv" download style="text-decoration:none">CSV</a>
+    <Card label="Charging" right={
+      // Full-size buttons, as on Past trips: 20 px tags were too small to hit from the seat (2027-01-02).
+      // The title is just "Charging" so Month / Year fit beside it and the chart keeps its room.
+      <div class="row" style="gap:var(--s05)" role="group" aria-label="Period">
+        <button type="button" class={`btn sm ${view === 'month' ? 'primary' : ''}`} aria-pressed={view === 'month'} onClick={() => setView('month')}>Month</button>
+        <button type="button" class={`btn sm ${view === 'year' ? 'primary' : ''}`} aria-pressed={view === 'year'} onClick={() => setView('year')}>Year</button>
       </div>}>
       <div class="row between wrap">
         <div class="big num">{money(cur?.cost ?? 0)}</div>
@@ -75,7 +76,11 @@ export function CostSessions(_: WP) {
   const c = useCharges();
   const [edit, setEdit] = useState<ChargeSession | 'new' | null>(null);
   return (
-    <Card label="Charge sessions" right={<button class="btn sm primary" type="button" onClick={() => setEdit('new')}>+ Log a charge</button>}>
+    <Card label="Charge sessions" right={<div class="row" style="gap:var(--s05)">
+      {/* The charge log as a spreadsheet: here with the sessions it lists (it used to crowd the cost card's chart). */}
+      <a class="btn sm" href="/api/charges.csv" download style="text-decoration:none">Spreadsheet</a>
+      <button class="btn sm primary" type="button" onClick={() => setEdit('new')}>+ Log a charge</button>
+    </div>}>
       {c.error && <div class="err">Couldn't load sessions: {c.error}</div>}
       {!c.sessions.length && !c.error && <div class="dimtxt">No sessions yet. Log one after unplugging, or raise the charge level while parked.</div>}
       <div class="list">
