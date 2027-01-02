@@ -35,7 +35,7 @@ export function useAnyNowPlaying(s: State | null): AnyNowPlaying | null {
 function why(s: State | null, cpStatus: string) {
   if (!s) return 'Not connected to the brain';
   if (cpStatus === 'connected') return 'Nothing playing';
-  return 'Nothing playing: pick a source in Media';
+  return 'Nothing playing yet: pick a source';
 }
 
 const mmss = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

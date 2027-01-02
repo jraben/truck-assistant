@@ -1,3 +1,4 @@
+import { rangeOf } from './range.ts';
 // The Inverter relay's charge readout. The inverter runs off the truck: its
 // 12V system, which the DC-DC tops up from the main pack. So what it has left
 // is the main pack's charge, and the 12V reading says whether the DC-DC is
@@ -21,9 +22,9 @@ export function isInverter(name: string | null | undefined): boolean {
 }
 
 /** Pure (tested): what the inverter tile shows. */
-export function inverterReadout(s: Pick<State, 'soc' | 'rangeMi' | 'aux12v'> | null | undefined): InverterReadout {
+export function inverterReadout(s: Pick<State, 'soc' | 'rangeMi' | 'aux12v'> & Partial<Pick<State, 'drive'>> | null | undefined): InverterReadout {
   const soc = s?.soc ?? null;
-  const rangeMi = s?.rangeMi ?? null;
+  const rangeMi = rangeOf(s);
   const volts = s?.aux12v ?? null;
   return {
     soc: soc === null ? null : Math.round(soc),

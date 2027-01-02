@@ -915,6 +915,11 @@ body.portal:has(.app), body.truckpage:has(.app) { overflow: hidden; }
   .app.docked .dock { gap: var(--s1); padding: 0 var(--s1) 10px; }
   .app.docked .dock-r .dock-vol, .app.docked .dock-r .pill.health, .app.docked .dock-r .clock { display: none; }
   .allapps-pop { grid-template-columns: repeat(4, 72px); }
+  /* The dock's middle column clips its tiles, and the Passenger? pill is icon-only here: at full width it sat
+     over the Truck and Charge tiles while driving (2027-01-02). */
+  .app.docked .dock > .rail.dockrail, .app.docked .dock > :nth-child(2) { overflow: hidden; padding-top: 6px; margin-top: -6px; }
+  .app.docked .dock-r .passenger-ask { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .app.docked .dock-r .passenger-lbl { display: none; }
 }
 /* Narrow screens scroll the page: keep the dock pinned to the bottom edge, and leave room for it. */
 @media (max-width: 900px) {

@@ -1,3 +1,4 @@
+import { rangeOf } from '../lib/range.ts';
 // The Glass Drive layout (ideas from GlassDash, an iPad car display): the truck and
 // its speed on the left third, the live map on the right two thirds, a dock along the
 // bottom with what's playing and the apps. Parked, the truck is shown side-on with
@@ -180,7 +181,7 @@ export function GlassDrive({ s, go }: WP) {
   const moving = (mph ?? 0) >= 3 || !!s?.drive?.lockout.locked;
   const lastMi = useLastTripMiles(s?.trip?.id ?? null);
   const soc = s?.soc ?? null;
-  const range = s?.drive?.range.current ?? s?.rangeMi ?? null;
+  const range = rangeOf(s);
   // Until the CAN bus is wired only reverse is known: otherwise D while moving, P while stopped with the power on.
   const gearKnown = s?.gear ?? null;
   const gear = gearKnown ?? (s?.reverse ? 'R' : mph !== null && mph >= 2 ? 'D' : s?.ignition ? 'P' : null);

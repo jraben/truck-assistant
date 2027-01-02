@@ -27,3 +27,10 @@ describe('top strip fit', () => {
     expect(fitLevel(() => true, 6)).toBe(6);
   });
 });
+
+describe('inverter range', () => {
+  it('uses the learned range when the brain has one, like Drive and Gauges', () => {
+    const drive = { range: { current: 155 } } as unknown as NonNullable<Parameters<typeof inverterReadout>[0]>['drive'];
+    expect(inverterReadout({ soc: 74, rangeMi: 136, aux12v: 12.6, drive }).rangeMi).toBe(155);
+  });
+});

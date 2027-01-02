@@ -1,3 +1,4 @@
+import { rangeOf } from '../lib/range.ts';
 import type { State } from '../lib/brain.ts';
 import { useChargers } from '../lib/data.ts';
 import { fmtNum } from '../lib/fmt.ts';
@@ -43,7 +44,7 @@ export function Soc({ s, go }: WP) {
         <span title={soc === null ? whySoc(s) : s?.socSource === 'estimate' ? 'Estimated: last manual value minus GPS miles / efficiency' : 'Set by hand'}><Ring soc={soc} /></span>
         <div>
           <div class="lbl">Range</div>
-          <div class="big num"><V v={fmtNum(s?.rangeMi)} why={soc === null ? whySoc(s) : 'Not known'} /><small>mi</small></div>
+          <div class="big num"><V v={fmtNum(rangeOf(s))} why={soc === null ? whySoc(s) : 'Not known'} /><small>mi</small></div>
         </div>
       </div>
       {soc === null && <button type="button" class="btn" onClick={() => go('charge')}>Set charge level</button>}
@@ -119,7 +120,7 @@ export function LiveStrip({ s }: WP) {
       <Card label="Battery" right={<span class="tag dim">{socLabel(s?.socSource ?? null)}</span>}>
         <div class="big num"><V v={fmtNum(s?.soc)} why={whySoc(s)} /><small>%</small></div>
       </Card>
-      <Card label="Range"><div class="big num"><V v={fmtNum(s?.rangeMi)} why={whySoc(s)} /><small>mi</small></div></Card>
+      <Card label="Range"><div class="big num"><V v={fmtNum(rangeOf(s))} why={whySoc(s)} /><small>mi</small></div></Card>
       <NowPlayingMini />
     </div>
   );
